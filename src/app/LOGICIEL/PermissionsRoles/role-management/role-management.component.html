@@ -1,0 +1,309 @@
+<!-- Pages/role-management/role-management.component.html (CORRIGÉ) -->
+
+<div class="role-management-container">
+  <!-- Header avec titre et actions -->
+  <div class="page-header">
+    <div class="header-left">
+      <h1>
+        <i class="fas fa-shield-alt"></i>
+        Gestion des Rôles et Permissions
+      </h1>
+      <p class="subtitle">Configurez les rôles et leurs permissions d'accès</p>
+    </div>
+    <div class="header-actions">
+      <button class="btn-refresh" (click)="refreshData()" [disabled]="loading$ | async">
+        <i class="fas" [ngClass]="{'fa-sync-alt': !(loading$ | async), 'fa-spinner fa-spin': loading$ | async}"></i>
+        Actualiser
+      </button>
+      <button class="btn-primary" (click)="openCreateRoleModal()" [disabled]="!canManageRoles">
+        <i class="fas fa-plus-circle"></i>
+        Nouveau Rôle
+      </button>
+    </div>
+  </div>
+
+  <!-- Loading indicator -->
+  <div class="loading-overlay" *ngIf="loading$ | async">
+    <div class="spinner"></div>
+    <p>Chargement des données...</p>
+  </div>
+
+  <!-- Grille des rôles -->
+  <div class="roles-grid">
+    <!-- Carte pour chaque rôle -->
+    <div class="role-card" *ngFor="let role of roles$ | async">
+      <div class="role-card-header">
+        <div class="role-title">
+          <h3>{{ role.name }}</h3>
+          <span class="role-badge" [ngClass]="getRoleBadgeClass(role.name)">
+            {{ role.userCount || 0 }} utilisateur(s)
+          </span>
+        </div>
+        <div class="role-actions">
+          <button class="btn-icon" (click)="editRole(role)" title="Modifier">
+            <i class="fas fa-edit"></i>
+          </button>
+          <button class="btn-icon" (click)="managePermissions(role)" title="Gérer les permissions">
+            <i class="fas fa-key"></i>
+          </button>
+          <button class="btn-icon" (click)="duplicateRole(role)" title="Dupliquer">
+            <i class="fas fa-copy"></i>
+          </button>
+          <button class="btn-icon delete" (click)="deleteRole(role)" 
+                  [disabled]="role.userCount && role.userCount > 0" 
+                  title="{{ role.userCount && role.userCount > 0 ? 'Impossible de supprimer un rôle avec des utilisateurs' : 'Supprimer' }}">
+            <i class="fas fa-trash-alt"></i>
+          </button>
+        </div>
+      </div>
+      
+      <div class="role-card-body">
+        <p class="role-description">{{ role.description || 'Aucune description' }}</p>
+        
+        <div class="permission-summary">
+          <span class="summary-label">
+            <i class="fas fa-check-circle"></i>
+            {{ role.permissionNames.length }} permission(s)
+          </span>
+          <button class="btn-link" (click)="togglePermissionDetails(role)">
+            {{ expandedRoles[role.id || 0] ? 'Masquer' : 'Voir' }}
+          </button>
+        </div>
+
+        <!-- Liste des permissions (expandable) -->
+        <div class="permission-list" *ngIf="expandedRoles[role.id || 0]">
+          <div class="permission-category" *ngFor="let category of getPermissionsByCategory(role.permissionNames)">
+            <h4>{{ category.category }}</h4>
+            <div class="permission-tags">
+              <span class="permission-tag" *ngFor="let perm of category.permissions">
+                {{ getPermissionDisplayName(perm) }}
+              </span>
+              <span class="no-permissions" *ngIf="category.permissions.length === 0">
+                Aucune permission
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Menus accessibles -->
+        <div class="accessible-menus">
+          <span class="menus-label">
+            <i class="fas fa-map-signs"></i>
+            Menus accessibles:
+          </span>
+          <div class="menu-tags">
+            <span class="menu-tag" *ngFor="let menu of getAccessibleMenus(role.permissionNames) | slice:0:3">
+              {{ menu.menuName }}
+            </span>
+            <span class="menu-more" *ngIf="getAccessibleMenus(role.permissionNames).length > 3">
+              +{{ getAccessibleMenus(role.permissionNames).length - 3 }}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div class="role-card-footer">
+        <span class="date-info" *ngIf="role.updatedAt">
+          <i class="far fa-clock"></i>
+          Mis à jour: {{ role.updatedAt | date:'dd/MM/yyyy' }}
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Message si aucun rôle -->
+  <div class="no-data" *ngIf="(roles$ | async)?.length === 0 && !(loading$ | async)">
+    <i class="fas fa-shield-alt fa-3x"></i>
+    <h3>Aucun rôle trouvé</h3>
+    <p>Cliquez sur "Nouveau Rôle" pour créer votre premier rôle</p>
+  </div>
+</div>
+
+<!-- Modal de création/édition de rôle -->
+<div class="modal" [class.show]="showRoleModal" (click)="closeModalsOnOverlay($event)">
+  <div class="modal-content role-modal">
+    <div class="modal-header">
+      <h2>
+        <i class="fas" [ngClass]="editingRole ? 'fa-edit' : 'fa-plus-circle'"></i>
+        {{ editingRole ? 'Modifier le rôle' : 'Nouveau rôle' }}
+      </h2>
+      <button class="close-btn" (click)="closeRoleModal()">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+
+    <form [formGroup]="roleForm" (ngSubmit)="saveRole()">
+      <div class="modal-body">
+        <div class="form-group">
+          <label for="roleName">
+            <i class="fas fa-tag"></i>
+            Nom du rôle <span class="required">*</span>
+          </label>
+          <input type="text" 
+                 id="roleName"
+                 formControlName="name"
+                 placeholder="Ex: ADMIN, MANAGER, ..."
+                 [class.error]="roleForm.get('name')?.invalid && roleForm.get('name')?.touched">
+          <div class="error-message" *ngIf="roleForm.get('name')?.invalid && roleForm.get('name')?.touched">
+            Le nom du rôle est requis
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="roleDescription">
+            <i class="fas fa-align-left"></i>
+            Description
+          </label>
+          <textarea id="roleDescription"
+                    formControlName="description"
+                    rows="3"
+                    placeholder="Description du rôle..."></textarea>
+        </div>
+
+        <div class="form-group" *ngIf="editingRole">
+          <label>
+            <i class="fas fa-users"></i>
+            Utilisateurs associés
+          </label>
+          <div class="user-count-badge">
+            {{ editingRole.userCount || 0 }} utilisateur(s) avec ce rôle
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn-secondary" (click)="closeRoleModal()">
+          Annuler
+        </button>
+        <button type="submit" class="btn-primary" [disabled]="roleForm.invalid">
+          {{ editingRole ? 'Mettre à jour' : 'Créer' }}
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal de gestion des permissions -->
+<div class="modal" [class.show]="showPermissionsModal" (click)="closeModalsOnOverlay($event)">
+  <div class="modal-content permissions-modal">
+    <div class="modal-header">
+      <h2>
+        <i class="fas fa-key"></i>
+        Permissions - {{ selectedRole?.name }}
+      </h2>
+      <button class="close-btn" (click)="closePermissionsModal()">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+
+    <div class="modal-body">
+      <div class="permissions-container">
+        <!-- Search and filter -->
+        <div class="permissions-toolbar">
+          <div class="search-box">
+            <i class="fas fa-search"></i>
+            <input type="text" 
+                   [(ngModel)]="permissionSearch"
+                   placeholder="Rechercher une permission...">
+          </div>
+          <div class="selection-actions">
+            <button class="btn-link" (click)="selectAllPermissions()">
+              <i class="fas fa-check-square"></i>
+              Tout sélectionner
+            </button>
+            <button class="btn-link" (click)="deselectAllPermissions()">
+              <i class="fas fa-square"></i>
+              Tout désélectionner
+            </button>
+          </div>
+        </div>
+
+        <!-- Permissions by category -->
+        <div class="categories-list">
+          <div class="category-group" *ngFor="let category of permissionsByCategory$ | async">
+            <div class="category-header" (click)="toggleCategory(category.name)">
+              <div class="category-title">
+                <i class="fas" [ngClass]="expandedCategories[category.name] ? 'fa-chevron-down' : 'fa-chevron-right'"></i>
+                <h3>{{ category.displayName }}</h3>
+                <span class="category-count">{{ getCategorySelectedCount(category.name) }}/{{ category.permissions.length }}</span>
+              </div>
+              <div class="category-actions">
+                <button class="btn-link" (click)="selectCategoryPermissions(category.name, $event)">
+                  Sélectionner tout
+                </button>
+              </div>
+            </div>
+
+            <div class="permissions-grid" *ngIf="expandedCategories[category.name]">
+              <!-- Version sans pipe (recherche manuelle) -->
+              <div class="permission-item" *ngFor="let permission of filterPermissions(category.permissions, permissionSearch)">
+                <label class="checkbox-label">
+                  <input type="checkbox" 
+                         [checked]="isPermissionSelected(permission.name)"
+                         (change)="togglePermission(permission.name, $event)">
+                  <span class="checkbox-custom"></span>
+                  <div class="permission-info">
+                    <span class="permission-name">{{ getPermissionDisplayName(permission.name) }}</span>
+                    <span class="permission-description">{{ permission.description }}</span>
+                    <span class="permission-code">{{ permission.name }}</span>
+                  </div>
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-footer">
+      <div class="selected-count">
+        {{ selectedPermissions.size }} permission(s) sélectionnée(s)
+      </div>
+      <div class="footer-actions">
+        <button type="button" class="btn-secondary" (click)="closePermissionsModal()">
+          Annuler
+        </button>
+        <button type="button" class="btn-primary" (click)="savePermissions()">
+          Enregistrer les permissions
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal de confirmation de suppression (CORRIGÉ) -->
+<div class="modal" [class.show]="showDeleteModal" (click)="closeModalsOnOverlay($event)">
+  <div class="modal-content delete-modal">
+    <div class="modal-header">
+      <h2>
+        <i class="fas fa-exclamation-triangle text-warning"></i>
+        Confirmer la suppression
+      </h2>
+      <button class="close-btn" (click)="closeDeleteModal()">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+
+    <div class="modal-body">
+      <p>Êtes-vous sûr de vouloir supprimer le rôle <strong>{{ roleToDelete?.name }}</strong> ?</p>
+      
+      <!-- CORRECTION: Utiliser une méthode du composant pour vérifier -->
+      <p class="text-danger" *ngIf="hasUsersAssigned()">
+        <i class="fas fa-exclamation-circle"></i>
+        Attention: Ce rôle est actuellement assigné à {{ roleToDelete?.userCount }} utilisateur(s).
+        La suppression pourrait affecter leurs accès.
+      </p>
+      
+      <p class="text-muted">Cette action est irréversible.</p>
+    </div>
+
+    <div class="modal-footer">
+      <button type="button" class="btn-secondary" (click)="closeDeleteModal()">
+        Annuler
+      </button>
+      <button type="button" class="btn-danger" (click)="confirmDelete()">
+        Supprimer
+      </button>
+    </div>
+  </div>
+</div>

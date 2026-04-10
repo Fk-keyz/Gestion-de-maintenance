@@ -1,0 +1,354 @@
+<div class="profile-container">
+  <!-- Header -->
+  <div class="profile-header mb-4">
+    <nav aria-label="breadcrumb">
+      <ol class="breadcrumb">
+        <li class="breadcrumb-item">
+          <a routerLink="/accueil/dashboard"><i class="fas fa-home"></i> Tableau de bord</a>
+        </li>
+        <li class="breadcrumb-item active" aria-current="page">Mon Profil</li>
+      </ol>
+    </nav>
+    
+    <div class="d-flex justify-content-between align-items-center">
+      <h1 class="h3 fw-bold mb-0">
+        <i class="fas fa-user-circle me-2 text-primary"></i>Mon Profil
+      </h1>
+      <div class="d-flex gap-2">
+        <button class="btn btn-outline-primary btn-sm" (click)="loadUserProfile()" [disabled]="isLoading">
+          <i class="fas fa-sync-alt me-1" [class.fa-spin]="isLoading"></i> Actualiser
+        </button>
+        <button class="btn btn-outline-info btn-sm" (click)="showHistory ? hideHistory() : loadUserHistory()" [disabled]="isLoading">
+          <i class="fas fa-history me-1"></i> {{ showHistory ? 'Masquer l\'historique' : 'Voir l\'historique' }}
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Messages d'alerte -->
+  <div *ngIf="errorMessage" class="alert alert-danger alert-dismissible fade show" role="alert">
+    <i class="fas fa-exclamation-circle me-2"></i> {{ errorMessage }}
+    <button type="button" class="btn-close" (click)="clearMessages()"></button>
+  </div>
+
+  <div *ngIf="successMessage" class="alert alert-success alert-dismissible fade show" role="alert">
+    <i class="fas fa-check-circle me-2"></i> {{ successMessage }}
+    <button type="button" class="btn-close" (click)="clearMessages()"></button>
+  </div>
+
+  <!-- Contenu principal -->
+  <div class="row">
+    <!-- Informations du profil -->
+    <div class="col-lg-8">
+      <div class="card shadow-sm mb-4">
+        <div class="card-header bg-white border-bottom-0 py-3">
+          <div class="d-flex justify-content-between align-items-center">
+            <h5 class="card-title mb-0">
+              <i class="fas fa-id-card me-2"></i>Informations personnelles
+            </h5>
+            <button *ngIf="!editMode && !changePasswordMode" 
+                    class="btn btn-primary btn-sm" 
+                    (click)="enableEditMode()"
+                    [disabled]="isLoading">
+              <i class="fas fa-edit me-1"></i> Modifier
+            </button>
+          </div>
+        </div>
+        
+        <div class="card-body">
+          <!-- Mode visualisation -->
+          <div *ngIf="!editMode && !changePasswordMode" class="row">
+            <div class="col-md-6 mb-3">
+              <label class="form-label text-muted small mb-1">Nom complet</label>
+              <p class="mb-0 fw-medium">{{ profileData.nom || 'Non spécifié' }}</p>
+            </div>
+            <div class="col-md-6 mb-3">
+              <label class="form-label text-muted small mb-1">Nom d'utilisateur</label>
+              <p class="mb-0 fw-medium">{{ profileData.username }}</p>
+            </div>
+            <div class="col-md-6 mb-3">
+              <label class="form-label text-muted small mb-1">Email</label>
+              <p class="mb-0 fw-medium">{{ profileData.email || 'Non spécifié' }}</p>
+            </div>
+            <div class="col-md-6 mb-3">
+              <label class="form-label text-muted small mb-1">Rôle</label>
+              <p class="mb-0">
+                <span class="badge bg-primary">{{ getRoleDisplay() }}</span>
+              </p>
+            </div>
+            <div class="col-md-6 mb-3">
+              <label class="form-label text-muted small mb-1">Filiale</label>
+              <p class="mb-0 fw-medium">{{ profileData.filiale || 'Non spécifié' }}</p>
+            </div>
+            <div class="col-md-6 mb-3">
+              <label class="form-label text-muted small mb-1">Statut du compte</label>
+              <p class="mb-0">
+                <span [class]="getAccountStatusClass()">{{ getAccountStatus() }}</span>
+              </p>
+            </div>
+            <div class="col-12 mb-3" *ngIf="profileData.observation">
+              <label class="form-label text-muted small mb-1">Observation</label>
+              <p class="mb-0 fw-medium">{{ profileData.observation }}</p>
+            </div>
+            <div class="col-md-6 mb-3">
+              <label class="form-label text-muted small mb-1">Date de création</label>
+              <p class="mb-0 fw-medium">{{ formatDate(profileData.createdAt) }}</p>
+            </div>
+            <div class="col-md-6 mb-3">
+              <label class="form-label text-muted small mb-1">Dernière modification</label>
+              <p class="mb-0 fw-medium">{{ formatDate(profileData.lastModifiedAt) }}</p>
+            </div>
+          </div>
+
+          <!-- Mode édition -->
+          <form *ngIf="editMode" (ngSubmit)="saveProfile()">
+            <div class="row">
+              <div class="col-md-6 mb-3">
+                <label for="editNom" class="form-label">Nom complet *</label>
+                <input type="text" 
+                       class="form-control" 
+                       id="editNom" 
+                       [(ngModel)]="editProfileData.nom" 
+                       name="nom" 
+                       required
+                       [disabled]="isSaving">
+                <div class="form-text">Votre nom complet</div>
+              </div>
+              <div class="col-md-6 mb-3">
+                <label for="editUsername" class="form-label">Nom d'utilisateur *</label>
+                <input type="text" 
+                       class="form-control" 
+                       id="editUsername" 
+                       [(ngModel)]="editProfileData.username" 
+                       name="username" 
+                       required
+                       [disabled]="isSaving">
+                <div class="form-text">Utilisé pour vous connecter</div>
+              </div>
+              <div class="col-md-6 mb-3">
+                <label for="editEmail" class="form-label">Email</label>
+                <input type="email" 
+                       class="form-control" 
+                       id="editEmail" 
+                       [(ngModel)]="editProfileData.email" 
+                       name="email"
+                       [disabled]="isSaving">
+                <div class="form-text">Votre adresse email</div>
+              </div>
+              <div class="col-md-6 mb-3">
+                <label for="editFiliale" class="form-label">Filiale</label>
+                <input type="text" 
+                       class="form-control" 
+                       id="editFiliale" 
+                       [(ngModel)]="editProfileData.filiale" 
+                       name="filiale"
+                       [disabled]="isSaving">
+                <div class="form-text">Votre filiale</div>
+              </div>
+              <div class="col-12 mb-3">
+                <label for="editObservation" class="form-label">Observation</label>
+                <textarea class="form-control" 
+                          id="editObservation" 
+                          [(ngModel)]="editProfileData.observation" 
+                          name="observation"
+                          rows="3"
+                          [disabled]="isSaving"></textarea>
+                <div class="form-text">Informations supplémentaires</div>
+              </div>
+            </div>
+            
+            <div class="d-flex justify-content-end gap-2">
+              <button type="button" 
+                      class="btn btn-outline-secondary" 
+                      (click)="cancelEdit()"
+                      [disabled]="isSaving">
+                Annuler
+              </button>
+              <button type="submit" 
+                      class="btn btn-primary" 
+                      [disabled]="isSaving">
+                <i class="fas fa-save me-1"></i>
+                {{ isSaving ? 'Enregistrement...' : 'Enregistrer' }}
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- Section sécurité -->
+      <div class="card shadow-sm">
+        <div class="card-header bg-white border-bottom-0 py-3">
+          <h5 class="card-title mb-0">
+            <i class="fas fa-shield-alt me-2"></i>Sécurité
+          </h5>
+        </div>
+        
+        <div class="card-body">
+          <!-- Mode visualisation -->
+          <div *ngIf="!changePasswordMode">
+            <div class="row">
+              <div class="col-md-6 mb-3">
+                <label class="form-label text-muted small mb-1">Dernière connexion</label>
+                <p class="mb-0 fw-medium">À venir...</p>
+              </div>
+              <div class="col-md-6 mb-3">
+                <label class="form-label text-muted small mb-1">Sécurité du mot de passe</label>
+                <p class="mb-0 fw-medium">●●●●●●●●</p>
+              </div>
+            </div>
+            
+            <div class="d-flex justify-content-end">
+              <button class="btn btn-warning" (click)="enableChangePassword()">
+                <i class="fas fa-key me-1"></i> Changer le mot de passe
+              </button>
+            </div>
+          </div>
+
+          <!-- Mode changement de mot de passe -->
+          <form *ngIf="changePasswordMode" (ngSubmit)="changePassword()">
+            <div class="alert alert-info">
+              <i class="fas fa-info-circle me-2"></i>
+              Pour des raisons de sécurité, votre nouveau mot de passe doit contenir au moins 6 caractères.
+            </div>
+            
+            <div class="row">
+              <div class="col-md-6 mb-3">
+                <label for="currentPassword" class="form-label">Mot de passe actuel *</label>
+                <div class="input-group">
+                  <input [type]="showCurrentPassword ? 'text' : 'password'" 
+                         class="form-control" 
+                         id="currentPassword" 
+                         [(ngModel)]="passwordData.currentPassword" 
+                         name="currentPassword" 
+                         required
+                         [disabled]="isChangingPassword">
+                  <button type="button" 
+                          class="btn btn-outline-secondary" 
+                          (click)="togglePasswordVisibility('current')">
+                    <i class="fas" [class.fa-eye]="!showCurrentPassword" [class.fa-eye-slash]="showCurrentPassword"></i>
+                  </button>
+                </div>
+              </div>
+              <div class="col-md-6 mb-3">
+                <label for="newPassword" class="form-label">Nouveau mot de passe *</label>
+                <div class="input-group">
+                  <input [type]="showNewPassword ? 'text' : 'password'" 
+                         class="form-control" 
+                         id="newPassword" 
+                         [(ngModel)]="passwordData.newPassword" 
+                         name="newPassword" 
+                         required
+                         minlength="6"
+                         [disabled]="isChangingPassword">
+                  <button type="button" 
+                          class="btn btn-outline-secondary" 
+                          (click)="togglePasswordVisibility('new')">
+                    <i class="fas" [class.fa-eye]="!showNewPassword" [class.fa-eye-slash]="showNewPassword"></i>
+                  </button>
+                </div>
+                <div class="form-text">Minimum 6 caractères</div>
+              </div>
+              <div class="col-md-6 mb-3">
+                <label for="confirmPassword" class="form-label">Confirmer le nouveau mot de passe *</label>
+                <div class="input-group">
+                  <input [type]="showConfirmPassword ? 'text' : 'password'" 
+                         class="form-control" 
+                         id="confirmPassword" 
+                         [(ngModel)]="passwordData.confirmPassword" 
+                         name="confirmPassword" 
+                         required
+                         [disabled]="isChangingPassword">
+                  <button type="button" 
+                          class="btn btn-outline-secondary" 
+                          (click)="togglePasswordVisibility('confirm')">
+                    <i class="fas" [class.fa-eye]="!showConfirmPassword" [class.fa-eye-slash]="showConfirmPassword"></i>
+                  </button>
+                </div>
+              </div>
+            </div>
+            
+            <div class="d-flex justify-content-end gap-2">
+              <button type="button" 
+                      class="btn btn-outline-secondary" 
+                      (click)="cancelChangePassword()"
+                      [disabled]="isChangingPassword">
+                Annuler
+              </button>
+              <button type="submit" 
+                      class="btn btn-warning" 
+                      [disabled]="isChangingPassword">
+                <i class="fas fa-key me-1"></i>
+                {{ isChangingPassword ? 'Modification...' : 'Modifier le mot de passe' }}
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sidebar avec résumé -->
+    <div class="col-lg-4">
+      <div class="card shadow-sm mb-4">
+        <div class="card-body text-center">
+          <div class="avatar-profile mb-3">
+            <div class="avatar-circle" [style.background]="getAvatarColor()">
+              {{ getAvatarInitial() }}
+            </div>
+          </div>
+          <h4 class="mb-1">{{ profileData.nom || 'Utilisateur' }}</h4>
+          <p class="text-muted mb-2">{{ getRoleDisplay() }}</p>
+          <p class="small text-muted mb-3">
+            <i class="fas fa-user me-1"></i> {{ profileData.username }}
+            <br>
+            <i class="fas fa-envelope me-1 mt-2"></i> {{ profileData.email || 'Email non spécifié' }}
+          </p>
+          
+          <div class="d-grid gap-2">
+            <button class="btn btn-outline-primary" (click)="enableEditMode()" [disabled]="editMode">
+              <i class="fas fa-edit me-1"></i> Modifier le profil
+            </button>
+            <button class="btn btn-outline-warning" (click)="enableChangePassword()" [disabled]="changePasswordMode">
+              <i class="fas fa-key me-1"></i> Changer le mot de passe
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Historique (si activé) -->
+      <div *ngIf="showHistory" class="card shadow-sm">
+        <div class="card-header bg-white border-bottom-0 py-3">
+          <div class="d-flex justify-content-between align-items-center">
+            <h6 class="card-title mb-0">
+              <i class="fas fa-history me-2"></i>Historique récent
+            </h6>
+            <button class="btn btn-sm btn-outline-secondary" (click)="hideHistory()">
+              <i class="fas fa-times"></i>
+            </button>
+          </div>
+        </div>
+        
+        <div class="card-body p-0">
+          <div class="list-group list-group-flush">
+            <div *ngFor="let item of userHistory; let i = index" 
+                 class="list-group-item border-0 py-3 px-4" 
+                 [class.border-bottom]="i !== userHistory.length - 1">
+              <div class="d-flex">
+                <div class="flex-shrink-0">
+                  <i class="fas fa-circle text-primary small"></i>
+                </div>
+                <div class="flex-grow-1 ms-3">
+                  <p class="mb-1 small">{{ item.action || 'Action' }}</p>
+                  <small class="text-muted">{{ formatDate(item.timestamp) }}</small>
+                </div>
+              </div>
+            </div>
+            <div *ngIf="userHistory.length === 0" class="text-center py-4">
+              <i class="fas fa-history text-muted mb-2" style="font-size: 2rem;"></i>
+              <p class="text-muted mb-0">Aucun historique disponible</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

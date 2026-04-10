@@ -1,0 +1,1106 @@
+<div class="container-fluid py-4">
+  <!-- En-tête -->
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+      <h1 class="h5 mb-0">Rapport des Planifications</h1>
+      <p class="text-muted mb-0">
+        @if (isCE) {
+        <span>Planification de vos clients</span>
+        } @else if (isSupport) {
+        <span>Prestations de votre filiale</span>
+        } @else {
+        }
+      </p>
+    </div>
+    <div class="d-flex gap-2">
+
+
+
+      <button class="btn btn-outline-danger me-2" (click)="imprimerGrandTableau()"
+        [disabled]="prestations.length === 0 || isLoading" title="Imprimer toutes les prestations">
+        <i class="fas fa-print me-2"></i>
+        Imprimer la liste
+      </button>
+
+      <button class="btn btn-success" (click)="exportToExcelWithFilters()"
+        [disabled]="isExporting || prestations.length === 0">
+        @if (isExporting) {
+        <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+        Export en cours...
+        } @else {
+        <i class="fas fa-file-excel me-2"></i>
+        Export Excel1
+        @if (hasActiveFilters) {
+        <span class="badge bg-light text-dark ms-2">Filtré</span>
+        }
+        }
+      </button>
+
+
+
+      <button class="btn btn-success" (click)="exportToExcelComplete()"
+        [disabled]="isExporting || prestations.length === 0">
+        @if (isExporting) {
+        <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+        Export en cours...
+        } @else {
+        Export Excel
+        }
+      </button>
+
+      <button type="button" class="btn btn-success dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown"
+        aria-expanded="false">
+        <span class="visually-hidden">Toggle Dropdown</span>
+      </button>
+      <ul class="dropdown-menu">
+        <li><a class="dropdown-item" href="#" (click)="exportToExcelComplete(); $event.preventDefault()">
+            <i class="fas fa-file-excel me-2 text-success"></i>Export complet (avec détails)
+          </a></li>
+        <li><a class="dropdown-item" href="#" (click)="exportToExcelSimple(); $event.preventDefault()">
+            <i class="fas fa-table me-2 text-primary"></i>Export simple (prestations seules)
+          </a></li>
+      </ul>
+      @if (!isCE && !isSupport) {
+      }
+      <button class="btn btn-outline-secondary" (click)="refreshList()" [disabled]="isLoading">
+        <i class="fas fa-sync-alt me-2"></i>Rafraîchir
+      </button>
+    </div>
+    <!-- Ajoutez un indicateur de progression -->
+    @if (isExporting) {
+    <div class="alert alert-info mt-3">
+      <i class="fas fa-spinner fa-spin me-2"></i>
+      Préparation de l'export Excel...
+      <span class="ms-2">{{ prestations.length }} prestations</span>
+    </div>
+    }
+  </div>
+
+
+
+
+  <!-- Panneau de recherche -->
+  <div class="card mb-4">
+    <div class="card-body">
+      <div class="row g-3">
+        <div class="col-md-8">
+          <div class="input-group">
+            <span class="input-group-text"><i class="fas fa-search"></i></span>
+            <input type="text" class="form-control" placeholder="Rechercher une prestation..." [(ngModel)]="searchTerm"
+              (input)="onSearchInput()">
+            <button class="btn btn-outline-secondary" type="button" (click)="clearSearch()" [disabled]="!searchTerm">
+              <i class="fas fa-times"></i>
+            </button>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="d-flex gap-2">
+            <select class="form-select" [(ngModel)]="pageSize" (change)="onPageSizeChange()">
+              <option *ngFor="let size of pageSizeOptions" [value]="size">{{ size }} éléments</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dans rapport.component.html, après la barre de recherche -->
+
+  <!-- Section Filtres avancés -->
+  <div class="card mb-4">
+    <div class="card-header bg-light">
+      <div class="d-flex justify-content-between align-items-center">
+        <h5 class="mb-0">
+          <i class="fas fa-filter me-2"></i>
+          Filtres avancés
+        </h5>
+        <button class="btn btn-sm btn-outline-primary" type="button" (click)="toggleAdvancedFilters()">
+          <i class="fas" [class.fa-chevron-up]="showAdvancedFilters" [class.fa-chevron-down]="!showAdvancedFilters"></i>
+          {{ showAdvancedFilters ? 'Masquer' : 'Afficher' }}
+        </button>
+      </div>
+    </div>
+
+    @if (showAdvancedFilters) {
+    <div class="card-body">
+      <div class="row g-3">
+        <!-- Filtre Client -->
+        <div class="col-md-3">
+          <label class="form-label">
+            <i class="fas fa-building me-1"></i>Client
+          </label>
+          <select class="form-select" [(ngModel)]="advancedFilters.clientId" (change)="onClientFilterChange()"
+            [disabled]="isLoadingClients">
+            <option value="">Tous les clients</option>
+            @for (client of clients; track client.publicId || client.id) {
+            <!-- IMPORTANT: Le texte de l'option doit contenir le nom du client -->
+            <option [value]="client.publicId || client.id">
+              {{ client.nom || client.libelle || client.raisonSociale || 'Client sans nom' }}
+              @if (client.code) {
+              ({{ client.code }})
+              }
+            </option>
+            }
+          </select>
+          @if (selectedClientForFilter) {
+          <small class="text-primary">
+            <i class="fas fa-filter me-1"></i>Filtre client actif
+          </small>
+          }
+        </div>
+
+        <!-- Filtre Filiale -->
+        <div class="col-md-3">
+          <label class="form-label">Filiale</label>
+          <select class="form-select" [(ngModel)]="advancedFilters.filialeNom" (change)="applyAdvancedFilters()">
+            <option value="">Toutes les filiales</option>
+            @for (filiale of filiales; track filiale.publicId) {
+            <!-- Le texte seul suffit pour la recherche -->
+            <option [value]="filiale.nom">{{ filiale.nom }}</option>
+            }
+          </select>
+        </div>
+
+        <!-- Filtre Agence -->
+        <div class="col-md-3">
+          <label class="form-label">Agence</label>
+          <select class="form-select" [(ngModel)]="advancedFilters.agenceNom" (change)="applyAdvancedFilters()">
+            <option value="">Toutes les agences</option>
+            @for (agence of agencesFiltrees; track agence.publicId) {
+            <!-- Le texte de l'agence pour la recherche -->
+            <option [value]="agence.nom">{{ agence.nom || agence.libelle }}</option>
+            }
+          </select>
+        </div>
+
+        <!-- Filtre Statut -->
+        <div class="col-md-3">
+          <label class="form-label">Statut</label>
+          <select class="form-select" [(ngModel)]="advancedFilters.statut" (change)="applyAdvancedFilters()">
+            <option value="">Tous les statuts</option>
+            <option value="EN_ATTENTE">EN_ATTENTE</option>
+            <option value="EN_COURS">EN_COURS</option>
+            <option value="REALISE">REALISE</option>
+            <option value="NON_REALISE">NON_REALISE</option>
+            <option value="ANNULE">ANNULE</option>
+
+          </select>
+        </div>
+
+        <!-- Filtre Type d'activité -->
+        <div class="col-md-3">
+          <label class="form-label">Type d'activité</label>
+          <select class="form-select" [(ngModel)]="advancedFilters.typePrestationNom" (change)="applyAdvancedFilters()">
+            <option value="">Tous les types</option>
+            @for (type of typePrestations; track type.publicId) {
+            <!-- Le libellé pour la recherche -->
+            <option [value]="type.libelle">{{ type.libelle }}</option>
+            }
+          </select>
+        </div>
+
+        <!-- Filtre Solution -->
+        <div class="col-md-3">
+          <label class="form-label">Solution</label>
+          <select class="form-select" [(ngModel)]="advancedFilters.solutionNom" (change)="applyAdvancedFilters()">
+            <option value="">Toutes les solutions</option>
+            @for (solution of solutions; track solution.publicId) {
+            <!-- Le nom de la solution pour la recherche -->
+            <option [value]="solution.nom">{{ solution.nom || solution.libelle }}</option>
+            }
+          </select>
+        </div>
+
+        <!-- Reste des filtres (dates, libellé) inchangés -->
+        <div class="col-md-3">
+          <label class="form-label">Date début (min)</label>
+          <input type="date" class="form-control" [(ngModel)]="advancedFilters.dateDebutMin"
+            (change)="applyAdvancedFilters()">
+        </div>
+
+        <div class="col-md-3">
+          <label class="form-label">Date début (max)</label>
+          <input type="date" class="form-control" [(ngModel)]="advancedFilters.dateDebutMax"
+            (change)="applyAdvancedFilters()">
+        </div>
+
+        <div class="col-md-3">
+          <label class="form-label">Date fin (min)</label>
+          <input type="date" class="form-control" [(ngModel)]="advancedFilters.dateFinMin"
+            (change)="applyAdvancedFilters()">
+        </div>
+
+        <div class="col-md-3">
+          <label class="form-label">Date fin (max)</label>
+          <input type="date" class="form-control" [(ngModel)]="advancedFilters.dateFinMax"
+            (change)="applyAdvancedFilters()">
+        </div>
+
+        <div class="col-md-3">
+          <label class="form-label">Description</label>
+          <input type="text" class="form-control" [(ngModel)]="advancedFilters.libelle" (input)="applyAdvancedFilters()"
+            placeholder="Recherche dans libellé">
+        </div>
+
+        <!-- Boutons d'action -->
+        <div class="col-12">
+          <hr>
+          <div class="d-flex gap-2">
+            <button class="btn btn-primary" (click)="applyAdvancedFilters()">
+              <i class="fas fa-search me-2"></i>Appliquer les filtres
+            </button>
+            <button class="btn btn-outline-secondary" (click)="clearAllFilters()" [disabled]="!hasActiveFilters">
+              <i class="fas fa-times me-2"></i>Effacer les filtres
+            </button>
+            @if (hasActiveFilters) {
+            <span class="badge bg-info ms-2 align-self-center">
+              Filtres actifs
+            </span>
+            }
+          </div>
+        </div>
+      </div>
+    </div>
+    }
+  </div>
+
+
+  <!-- Tableau des prestations -->
+  <div class="card">
+    <div class="card-body p-0">
+      <div class="table-responsive">
+        <table class="table table-hover mb-0">
+          <thead class="table-light">
+            <tr>
+              <th>Description</th>
+              <th>Client</th>
+              <th>Agence</th>
+              <th>Solution</th>
+              <th>Version</th>
+              <th>Type</th>
+              <th>Date Début</th>
+              <th>Date Fin</th>
+              <th>Statut</th>
+              <th>Priorité</th> <!-- NOUVEAU -->
+              <th>Planificateurs</th> <!-- NOUVEAU -->
+              <th>Réalisateurs</th>
+              <th>Durée</th>
+            </tr>
+          </thead>
+          <tbody>
+            @if (isLoading) {
+            <tr>
+              <td colspan="10" class="text-center py-5">
+                <div class="spinner-border text-primary" role="status">
+                  <span class="visually-hidden">Chargement...</span>
+                </div>
+              </td>
+            </tr>
+            } @else if (prestations.length === 0) {
+            <tr>
+              <td colspan="10" class="text-center py-5 text-muted">
+                <i class="fas fa-inbox fa-3x mb-3"></i>
+                <p class="mb-0">Aucune prestation trouvée</p>
+              </td>
+            </tr>
+            } @else {
+            @for (prestation of prestations; track prestation.publicId) {
+            <tr (click)="selectPrestation(prestation)" style="cursor: pointer;">
+              <td>
+                <div class="fw-semibold">{{ prestation.libelle }}</div>
+              </td>
+              <td>
+                {{ getClientName(prestation.agence) }}
+              </td>
+              <td>{{ getAgenceDisplayName(prestation.agence) }}</td>
+              <td>{{ getSolutionDisplayName(prestation.solution) }}</td>
+              <td>{{ prestation.versionSolution || '-' }}</td>
+
+              <td>{{ getTypePrestationDisplayName(prestation.typePrestation) }}</td>
+              <td>{{ formatDateShort(prestation.dateDebut) }}</td>
+              <td>{{ formatDateShort(prestation.dateFin) }}</td>
+              <td>
+                <span [class]="getStatusClass(prestation.statut)">
+                  {{ getStatusLabel(prestation.statut) }}
+                </span>
+              <td>
+                <span [class]="getPrioriteClass(prestation.priorite)">
+                  {{ getPrioriteLabel(prestation.priorite) }}
+                </span>
+              </td>
+
+              <td>{{ prestation.planificateurs || '-' }}</td>
+              <td>{{ prestation.realisateurs || '-' }}</td>
+              <td>
+                <span [class]="'badge ' + getDaysCountClass(prestation.dateDebut, prestation.dateFin)">
+                  {{ prestation.nombreJour || calculateDaysBetween(prestation.dateDebut, prestation.dateFin) }} jours
+                </span>
+              </td>
+
+              <!-- Dans le tableau des prestations -->
+
+            </tr>
+            }
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Pagination -->
+    @if (totalPages > 1) {
+    <div class="card-footer">
+      <div class="d-flex justify-content-between align-items-center">
+        <div class="text-muted">
+          Affichage de {{ startIndex }} à {{ endIndex }} sur {{ totalElements }} prestations
+        </div>
+        <nav>
+          <ul class="pagination mb-0">
+            <!-- Bouton précédent -->
+            <li class="page-item" [class.disabled]="currentPage === 0">
+              <button class="page-link" (click)="previousPage()" [disabled]="currentPage === 0">
+                <i class="fas fa-chevron-left"></i>
+              </button>
+            </li>
+
+            <!-- Première page -->
+            @if (showLeftEllipsis) {
+            <li class="page-item" [class.active]="currentPage === firstPage">
+              <button class="page-link" (click)="goToPage(firstPage)">
+                {{ firstPage + 1 }}
+              </button>
+            </li>
+            }
+
+            <!-- Ellipsis gauche -->
+            @if (showLeftEllipsis) {
+            <li class="page-item disabled">
+              <span class="page-link">...</span>
+            </li>
+            }
+
+            <!-- Pages visibles -->
+            @for (page of visiblePages; track page) {
+            <li class="page-item" [class.active]="currentPage === page">
+              <button class="page-link" (click)="goToPage(page)">
+                {{ page + 1 }}
+              </button>
+            </li>
+            }
+
+            <!-- Ellipsis droite -->
+            @if (showRightEllipsis) {
+            <li class="page-item disabled">
+              <span class="page-link">...</span>
+            </li>
+            }
+
+            <!-- Dernière page -->
+            @if (showRightEllipsis) {
+            <li class="page-item" [class.active]="currentPage === lastPage">
+              <button class="page-link" (click)="goToPage(lastPage)">
+                {{ lastPage + 1 }}
+              </button>
+            </li>
+            }
+
+            <!-- Bouton suivant -->
+            <li class="page-item" [class.disabled]="currentPage === totalPages - 1">
+              <button class="page-link" (click)="nextPage()" [disabled]="currentPage === totalPages - 1">
+                <i class="fas fa-chevron-right"></i>
+              </button>
+            </li>
+          </ul>
+        </nav>
+      </div>
+    </div>
+    }
+  </div>
+
+  <!-- Messages -->
+  @if (errorMessage) {
+  <div class="alert alert-danger alert-dismissible fade show mt-3" role="alert">
+    <i class="fas fa-exclamation-circle me-2"></i>
+    {{ errorMessage }}
+    <button type="button" class="btn-close" (click)="errorMessage = ''"></button>
+  </div>
+  }
+
+  @if (successMessage) {
+  <div class="alert alert-success alert-dismissible fade show mt-3" role="alert">
+    <i class="fas fa-check-circle me-2"></i>
+    {{ successMessage }}
+    <button type="button" class="btn-close" (click)="successMessage = ''"></button>
+  </div>
+  }
+</div>
+
+
+
+<!-- Modal d'ajout de prestation -->
+@if (showAddModal) {
+<div class="modal fade show d-block" tabindex="-1" (click)="onModalClick($event)">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Créer une nouvelle prestation</h5>
+        <button type="button" class="btn-close" (click)="closeAddModal()"></button>
+      </div>
+      <div class="modal-body">
+        <!-- Formulaire principal - ICI LES NOUVEAUX CHAMPS (EN DEHORS DU PANIER) -->
+        <form [formGroup]="prestationForm">
+          <div class="row g-3">
+            <!-- Champ Description -->
+            <div class="col-md-12">
+              <label for="libelle" class="form-label">Description *</label>
+              <input type="text" class="form-control" id="libelle" formControlName="libelle"
+                [class.is-invalid]="f['libelle'].invalid && (f['libelle'].dirty || f['libelle'].touched)">
+              @if (f['libelle'].invalid && (f['libelle'].dirty || f['libelle'].touched)) {
+              <div class="invalid-feedback">
+                @if (f['libelle'].errors?.['required']) {
+                <div>Le libellé est requis</div>
+                }
+                @if (f['libelle'].errors?.['maxlength']) {
+                <div>Maximum 300 caractères</div>
+                }
+              </div>
+              }
+            </div>
+
+            <!-- Type d'activité -->
+            <div class="col-md-6">
+              <label for="typePrestationId" class="form-label">Type d'activité *</label>
+              <select class="form-select" id="typePrestationId" formControlName="typePrestationId"
+                [class.is-invalid]="f['typePrestationId'].invalid && (f['typePrestationId'].dirty || f['typePrestationId'].touched)">
+                <option value="">Sélectionnez un type</option>
+                @for (type of typePrestations; track type.publicId) {
+                <option [value]="type.publicId">{{ type.libelle }}</option>
+                }
+              </select>
+              @if (f['typePrestationId'].invalid && (f['typePrestationId'].dirty || f['typePrestationId'].touched)) {
+              <div class="invalid-feedback">
+                Le type d'activité est requis
+              </div>
+              }
+            </div>
+
+            <!-- NOUVEAUX CHAMPS - AU NIVEAU PRINCIPAL -->
+            <div class="col-md-6">
+              <label for="versionSolution" class="form-label">Version Solution</label>
+              <input type="text" class="form-control" id="versionSolution" formControlName="versionSolution"
+                placeholder="Ex: v1.0.0">
+            </div>
+
+            <!-- Priorité -->
+            <div class="col-md-6">
+              <label for="priorite" class="form-label">Priorité *</label>
+              <select class="form-select" id="priorite" formControlName="priorite">
+                <option value="NON_URGENT">Normale</option>
+                <option value="URGENT">Urgente</option>
+              </select>
+            </div>
+
+            <!-- Planificateurs -->
+            <div class="col-md-6">
+              <label for="planificateurs" class="form-label">Planificateurs</label>
+              <input type="text" class="form-control" id="planificateurs" formControlName="planificateurs"
+                placeholder="Noms séparés par des virgules">
+              <small class="text-muted">Ex: Jean, Marie, Pierre</small>
+            </div>
+
+            <!-- Réalisateurs -->
+            <div class="col-md-6">
+              <label for="realisateurs" class="form-label">Réalisateurs</label>
+              <input type="text" class="form-control" id="realisateurs" formControlName="realisateurs"
+                placeholder="Noms séparés par des virgules">
+              <small class="text-muted">Ex: Paul, Jacques</small>
+            </div>
+
+            <!-- Client Nom -->
+            <div class="col-md-6">
+              <label for="clientNom" class="form-label">Nom du client</label>
+              <input type="text" class="form-control" id="clientNom" formControlName="clientNom"
+                placeholder="Nom du client">
+            </div>
+          </div>
+        </form>
+
+        <!-- Section Panier - SANS LES NOUVEAUX CHAMPS -->
+        <div class="mt-4">
+          <h6 class="mb-3 d-flex justify-content-between align-items-center">
+            <span>Ajouter au panier</span>
+            @if (selectedClientId) {
+            <button class="btn btn-sm btn-outline-secondary" type="button" (click)="resetFilters()">
+              <i class="fas fa-times me-1"></i>Effacer le filtre client
+            </button>
+            }
+          </h6>
+
+          <div class="row g-3 mb-3">
+            <!-- Sélection du client -->
+            <div class="col-md-4">
+              <label class="form-label fw-semibold">
+                <i class="fas fa-building me-1"></i>Client *
+              </label>
+              <select class="form-select" [(ngModel)]="selectedClientId" (change)="onClientChangeV2()">
+                <option value="">Tous les clients</option>
+                @for (client of clients; track client.publicId || client.id) {
+                <option [value]="client.publicId || client.id">
+                  {{ client.nom || client.libelle || client.raisonSociale || 'Client sans nom' }}
+                </option>
+                }
+              </select>
+            </div>
+
+            <!-- Agence filtrée par client -->
+            <div class="col-md-4">
+              <label class="form-label fw-semibold">
+                <i class="fas fa-location-dot me-1"></i>Agence *
+              </label>
+              <select class="form-select" [(ngModel)]="formPanierItem.agenceId"
+                [disabled]="selectedClientId !== '' && filteredAgences.length === 0">
+                <option value="">Sélectionnez une agence</option>
+                @for (agence of filteredAgences; track agence.publicId) {
+                <option [value]="agence.publicId">
+                  {{ agence.nom || agence.libelle }}
+                  @if (!selectedClientId) {
+                  <span class="text-muted small"> ({{ getClientNameFromAgence(agence) }})</span>
+                  }
+                </option>
+                }
+              </select>
+            </div>
+
+            <!-- Solution -->
+            <div class="col-md-4">
+              <label class="form-label fw-semibold">
+                <i class="fas fa-cogs me-1"></i>Solution *
+              </label>
+              <select class="form-select" [(ngModel)]="formPanierItem.solutionId"
+                [disabled]="selectedClientId !== '' && filteredSolutions.length === 0">
+                <option value="">Sélectionnez une solution</option>
+                @for (solution of filteredSolutions; track solution.publicId) {
+                <option [value]="solution.publicId">
+                  {{ solution.nom || solution.libelle }}
+                </option>
+                }
+              </select>
+            </div>
+
+            <!-- Dates uniquement -->
+            <div class="col-md-3">
+              <label class="form-label fw-semibold">
+                <i class="fas fa-calendar me-1"></i>Date Début *
+              </label>
+              <input type="date" class="form-control" [(ngModel)]="formPanierItem.dateDebut">
+            </div>
+
+            <div class="col-md-3">
+              <label class="form-label fw-semibold">
+                <i class="fas fa-calendar-check me-1"></i>Date Fin
+              </label>
+              <input type="date" class="form-control" [(ngModel)]="formPanierItem.dateFin">
+            </div>
+          </div>
+
+          <button class="btn btn-outline-primary w-100" (click)="ajouterAuPanier()"
+            [disabled]="!formPanierItem.agenceId || !formPanierItem.solutionId || !formPanierItem.dateDebut">
+            <i class="fas fa-plus me-2"></i>Ajouter au panier
+          </button>
+        </div>
+
+        <!-- Affichage du panier - SANS les nouveaux champs -->
+        @if (panier.length > 0) {
+        <div class="mt-4">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h6 class="mb-0">Panier ({{ panier.length }} élément(s))</h6>
+            <button type="button" class="btn btn-sm btn-outline-danger" (click)="viderPanier()">
+              <i class="fas fa-trash me-1"></i>Vider le panier
+            </button>
+          </div>
+          <div class="list-group">
+            @for (item of panier; track $index; let i = $index) {
+            <div class="list-group-item">
+              <div class="d-flex justify-content-between align-items-center">
+                <div>
+                  <div class="fw-semibold">{{ item.agence.nom }}</div>
+                  <div class="text-muted small">
+                    Solution: {{ item.solution.nom }} •
+                    Début: {{ formatDateShort(item.dateDebut) }}
+                    @if (item.dateFin) { • Fin: {{ formatDateShort(item.dateFin) }} }
+                  </div>
+                </div>
+                <button type="button" class="btn btn-sm btn-outline-danger" (click)="retirerDuPanier(i)">
+                  <i class="fas fa-times"></i>
+                </button>
+              </div>
+            </div>
+            }
+          </div>
+        </div>
+        }
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="closeAddModal()">Annuler</button>
+        <button type="button" class="btn btn-primary" (click)="enregistrerPrestations()"
+          [disabled]="prestationForm.invalid || panier.length === 0 || isCreating">
+          @if (isCreating) {
+          <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+          Création en cours...
+          } @else {
+          Créer {{ panier.length }} prestation(s)
+          }
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="modal-backdrop fade show"></div>
+}
+
+<!-- Modal d'édition de prestation -->
+@if (showEditModal && selectedPrestationForEdit) {
+<div class="modal fade show d-block" tabindex="-1" (click)="onModalClick($event)">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">
+          <i class="fas fa-edit me-2"></i>
+          Modifier la prestation
+        </h5>
+        <button type="button" class="btn-close" (click)="closeEditModal()"></button>
+      </div>
+      <div class="modal-body">
+        <form [formGroup]="editPrestationForm">
+          <div class="row g-3">
+            <div class="col-md-12">
+              <label for="editLibelle" class="form-label">Libellé *</label>
+              <input type="text" class="form-control" id="editLibelle" formControlName="libelle"
+                [class.is-invalid]="ef['libelle'].invalid && (ef['libelle'].dirty || ef['libelle'].touched)">
+              @if (ef['libelle'].invalid && (ef['libelle'].dirty || ef['libelle'].touched)) {
+              <div class="invalid-feedback">
+                @if (ef['libelle'].errors?.['required']) {
+                <div>Le libellé est requis</div>
+                }
+                @if (ef['libelle'].errors?.['maxlength']) {
+                <div>Maximum 300 caractères</div>
+                }
+              </div>
+              }
+            </div>
+
+
+            <!-- Dans le modal d'édition, après le champ "Solution" -->
+            <div class="col-md-6">
+              <label for="editVersionSolution" class="form-label">Version Solution</label>
+              <input type="text" class="form-control" id="editVersionSolution" formControlName="versionSolution"
+                placeholder="Ex: v1.0.0">
+            </div>
+
+            <!-- Dans le modal d'édition -->
+            <div class="col-md-6">
+              <label for="editPriorite" class="form-label">Priorité *</label>
+              <select class="form-select" id="editPriorite" formControlName="priorite"
+                [class.is-invalid]="ef['priorite'].invalid && (ef['priorite'].dirty || ef['priorite'].touched)">
+                <option value="NON_URGENT">NON_URGENT</option>
+                <option value="URGENT">URGENT</option>
+              </select>
+              @if (ef['priorite'].invalid && (ef['priorite'].dirty || ef['priorite'].touched)) {
+              <div class="invalid-feedback">
+                La priorité est requise
+              </div>
+              }
+            </div>
+
+            <div class="col-md-6">
+              <label for="editPlanificateurs" class="form-label">Planificateurs</label>
+              <input type="text" class="form-control" id="editPlanificateurs" formControlName="planificateurs"
+                placeholder="Noms séparés par des virgules">
+              <small class="form-text text-muted">Séparez les noms par des virgules</small>
+            </div>
+
+            <div class="col-md-6">
+              <label for="editRealisateurs" class="form-label">Réalisateurs</label>
+              <input type="text" class="form-control" id="editRealisateurs" formControlName="realisateurs"
+                placeholder="Noms séparés par des virgules">
+              <small class="form-text text-muted">Séparez les noms par des virgules</small>
+            </div>
+
+            <div class="col-md-6">
+              <label for="editDateDebut" class="form-label">Date Début *</label>
+              <input type="date" class="form-control" id="editDateDebut" formControlName="dateDebut"
+                [class.is-invalid]="ef['dateDebut'].invalid && (ef['dateDebut'].dirty || ef['dateDebut'].touched)">
+              @if (ef['dateDebut'].invalid && (ef['dateDebut'].dirty || ef['dateDebut'].touched)) {
+              <div class="invalid-feedback">
+                La date de début est requise
+              </div>
+              }
+            </div>
+
+            <div class="col-md-6">
+              <label for="editDateFin" class="form-label">Date Fin</label>
+              <input type="date" class="form-control" id="editDateFin" formControlName="dateFin">
+            </div>
+
+            <div class="col-md-6">
+              <label for="editStatut" class="form-label">Statut *</label>
+              <select class="form-select" id="editStatut" formControlName="statut"
+                [class.is-invalid]="ef['statut'].invalid && (ef['statut'].dirty || ef['statut'].touched)">
+                <option value="EN_COURS">En cours</option>
+                <option value="REALISE">Réalisé</option>
+                <option value="NON_REALISE">Non réalisé</option>
+                <option value="DISPONIBLE">Disponible</option>
+                <option value="VALIDEE">Validée</option>
+              </select>
+              @if (ef['statut'].invalid && (ef['statut'].dirty || ef['statut'].touched)) {
+              <div class="invalid-feedback">
+                Le statut est requis
+              </div>
+              }
+            </div>
+
+            <div class="col-md-6">
+              <label for="editAgenceId" class="form-label">Agence *</label>
+              <select class="form-select" id="editAgenceId" formControlName="agenceId"
+                [class.is-invalid]="ef['agenceId'].invalid && (ef['agenceId'].dirty || ef['agenceId'].touched)">
+                <option value="">Sélectionnez une agence</option>
+                @for (agence of agences; track agence.publicId) {
+                <option [value]="agence.publicId">{{ agence.nom || agence.libelle }}</option>
+                }
+              </select>
+              @if (ef['agenceId'].invalid && (ef['agenceId'].dirty || ef['agenceId'].touched)) {
+              <div class="invalid-feedback">
+                L'agence est requise
+              </div>
+              }
+            </div>
+
+            <div class="col-md-6">
+              <label for="editSolutionId" class="form-label">Solution *</label>
+              <select class="form-select" id="editSolutionId" formControlName="solutionId"
+                [class.is-invalid]="ef['solutionId'].invalid && (ef['solutionId'].dirty || ef['solutionId'].touched)">
+                <option value="">Sélectionnez une solution</option>
+                @for (solution of solutions; track solution.publicId) {
+                <option [value]="solution.publicId">{{ solution.nom || solution.libelle }}</option>
+                }
+              </select>
+              @if (ef['solutionId'].invalid && (ef['solutionId'].dirty || ef['solutionId'].touched)) {
+              <div class="invalid-feedback">
+                La solution est requise
+              </div>
+              }
+            </div>
+
+
+
+            <div class="col-md-6">
+              <label for="editTypePrestationId" class="form-label">Type d'activité *</label>
+              <select class="form-select" id="editTypePrestationId" formControlName="typePrestationId"
+                [class.is-invalid]="ef['typePrestationId'].invalid && (ef['typePrestationId'].dirty || ef['typePrestationId'].touched)">
+                <option value="">Sélectionnez un type</option>
+                @for (type of typePrestations; track type.publicId) {
+                <option [value]="type.publicId">{{ type.libelle }}</option>
+                }
+              </select>
+              @if (ef['typePrestationId'].invalid && (ef['typePrestationId'].dirty || ef['typePrestationId'].touched)) {
+              <div class="invalid-feedback">
+                Le type d'activité est requis
+              </div>
+              }
+            </div>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="closeEditModal()">Annuler</button>
+        <button type="button" class="btn btn-primary" (click)="saveEditedPrestation()"
+          [disabled]="editPrestationForm.invalid || isLoading">
+          @if (isLoading) {
+          <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+          Mise à jour...
+          } @else {
+          Enregistrer les modifications
+          }
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="modal-backdrop fade show"></div>
+}
+
+<!-- Modal d'observation -->
+@if (showObservationModal) {
+<div class="modal fade show d-block" tabindex="-1" (click)="onModalClick($event)">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">
+          @if (isViewingObservation) {
+          <span>Observation</span>
+          } @else if (isEditingObservation) {
+          <span>Modifier l'observation</span>
+          } @else {
+          <span>Nouvelle observation</span>
+          }
+        </h5>
+        <button type="button" class="btn-close" (click)="closeObservationModal()"></button>
+      </div>
+      <div class="modal-body">
+        @if (isViewingObservation && selectedObservation) {
+        <div>
+          <h6>{{ selectedObservation.libelle }}</h6>
+          <p class="text-muted">{{ formatDate(selectedObservation.date) }}</p>
+          @if (selectedObservation.description) {
+          <div class="mt-3">
+            <p class="mb-0">{{ selectedObservation.description }}</p>
+          </div>
+          }
+        </div>
+        } @else {
+        <form [formGroup]="observationForm">
+          <div class="mb-3">
+            <label for="observationLibelle" class="form-label">Libellé *</label>
+            <input type="text" class="form-control" id="observationLibelle" formControlName="libelle"
+              [class.is-invalid]="of['libelle'].invalid && (of['libelle'].dirty || of['libelle'].touched)">
+            @if (of['libelle'].invalid && (of['libelle'].dirty || of['libelle'].touched)) {
+            <div class="invalid-feedback">
+              @if (of['libelle'].errors?.['required']) {
+              <div>Le libellé est requis</div>
+              }
+              @if (of['libelle'].errors?.['maxlength']) {
+              <div>Maximum 500 caractères</div>
+              }
+            </div>
+            }
+          </div>
+
+        </form>
+        }
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="closeObservationModal()">
+          @if (isViewingObservation) {
+          Fermer
+          } @else {
+          Annuler
+          }
+        </button>
+        @if (!isViewingObservation) {
+        <button type="button" class="btn btn-primary" (click)="saveObservation()"
+          [disabled]="observationForm.invalid || isCreatingObservation">
+          @if (isCreatingObservation) {
+          <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+          Enregistrement...
+          } @else if (isEditingObservation) {
+          Modifier
+          } @else {
+          Enregistrer
+          }
+        </button>
+        }
+      </div>
+    </div>
+  </div>
+</div>
+<div class="modal-backdrop fade show"></div>
+}
+
+<!-- Modal de rapport -->
+@if (showRapportModal) {
+<div class="modal fade show d-block" tabindex="-1" (click)="onModalClick($event)">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">
+          @if (isViewingRapport) {
+          <span>Rapport</span>
+          } @else if (isEditingRapport) {
+          <span>Modifier le rapport</span>
+          } @else {
+          <span>Nouveau rapport</span>
+          }
+        </h5>
+        <button type="button" class="btn-close" (click)="closeRapportModal()"></button>
+      </div>
+      <div class="modal-body">
+        @if (isViewingRapport && selectedRapport) {
+        <div>
+          <h6>{{ selectedRapport.titre }}</h6>
+          <div class="mb-2">
+            <span class="badge bg-info">{{ getTypeRapportDisplayName(selectedRapport.typeRapport) }}</span>
+          </div>
+          <p class="text-muted">
+            <i class="fas fa-calendar me-1"></i>{{ selectedRapport.date }}
+          </p>
+          @if (selectedRapport.fichier) {
+          <div class="mt-3">
+            <p class="mb-1"><strong>Fichier :</strong></p>
+            <div class="d-flex align-items-center">
+              <i class="fas fa-file me-2"></i>
+              <span>{{ selectedRapport.fichier }}</span>
+              <span class="badge bg-secondary ms-2">{{ getFileExtension(selectedRapport.fichier) }}</span>
+            </div>
+          </div>
+          }
+        </div>
+        } @else {
+        <form [formGroup]="rapportForm">
+          <div class="mb-3">
+            <label for="typeRapportId" class="form-label">Type de rapport *</label>
+            <select class="form-select" id="typeRapportId" formControlName="typeRapportId"
+              [class.is-invalid]="rf['typeRapportId'].invalid && (rf['typeRapportId'].dirty || rf['typeRapportId'].touched)">
+              <option value="">Sélectionnez un type</option>
+              @for (type of typesRapport; track type.publicId) {
+              <option [value]="type.publicId">{{ type.libelle || type.nom }}</option>
+              }
+            </select>
+            @if (rf['typeRapportId'].invalid && (rf['typeRapportId'].dirty || rf['typeRapportId'].touched)) {
+            <div class="invalid-feedback">
+              Le type de rapport est requis
+            </div>
+            }
+          </div>
+
+          <div class="mb-3">
+            <label for="rapportFile" class="form-label">Fichier *</label>
+            <input type="file" class="form-control" id="rapportFile" #rapportFileInput
+              (change)="onRapportFileSelected($event)" accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png">
+            <div class="form-text">
+              Formats acceptés: PDF, Word, Excel, images (max 10MB)
+            </div>
+            @if (rapportFile) {
+            <div class="mt-2">
+              <div class="d-flex align-items-center">
+                <i class="fas fa-file me-2"></i>
+                <span>{{ rapportFile.name }}</span>
+                <span class="badge bg-secondary ms-2">{{ getFileExtension(rapportFile.name) }}</span>
+                <button type="button" class="btn btn-sm btn-link ms-auto" (click)="clearRapportFile()">
+                  <i class="fas fa-times"></i>
+                </button>
+              </div>
+            </div>
+            }
+          </div>
+        </form>
+        }
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="closeRapportModal()">
+          @if (isViewingRapport) {
+          Fermer
+          } @else {
+          Annuler
+          }
+        </button>
+        @if (isViewingRapport && selectedRapport?.publicId) {
+
+        } @else if (!isViewingRapport) {
+        <button type="button" class="btn btn-primary" (click)="saveRapport()"
+          [disabled]="rapportForm.invalid || !rapportFile || isCreatingRapport">
+          @if (isCreatingRapport) {
+          <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+          Enregistrement...
+          } @else if (isEditingRapport) {
+          Modifier
+          } @else {
+          Enregistrer
+          }
+        </button>
+        }
+      </div>
+    </div>
+  </div>
+</div>
+<div class="modal-backdrop fade show"></div>
+}
+
+<!-- Modal de remarque -->
+@if (showRemarqueModal) {
+<div class="modal fade show d-block" tabindex="-1" (click)="onModalClick($event)">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">
+          @if (isViewingRemarque) {
+          <span>Remarque</span>
+          } @else if (isEditingRemarque) {
+          <span>Modifier la remarque</span>
+          } @else {
+          <span>Nouvelle remarque</span>
+          }
+        </h5>
+        <button type="button" class="btn-close" (click)="closeRemarqueModal()"></button>
+      </div>
+      <div class="modal-body">
+        @if (isViewingRemarque && selectedRemarque) {
+        <div>
+          <h6>{{ selectedRemarque.libelle }}</h6>
+          <p class="text-muted">{{ formatDate(selectedRemarque.date) }}</p>
+          @if (selectedRemarque.commentaire) {
+          <div class="mt-3">
+            <p class="mb-0">{{ selectedRemarque.commentaire }}</p>
+          </div>
+          }
+        </div>
+        } @else {
+        <form [formGroup]="remarqueForm">
+          <div class="mb-3">
+            <label for="remarqueLibelle" class="form-label">Libellé *</label>
+            <input type="text" class="form-control" id="remarqueLibelle" formControlName="libelle"
+              [class.is-invalid]="rmf['libelle'].invalid && (rmf['libelle'].dirty || rmf['libelle'].touched)">
+            @if (rmf['libelle'].invalid && (rmf['libelle'].dirty || rmf['libelle'].touched)) {
+            <div class="invalid-feedback">
+              @if (rmf['libelle'].errors?.['required']) {
+              <div>Le libellé est requis</div>
+              }
+              @if (rmf['libelle'].errors?.['maxlength']) {
+              <div>Maximum 200 caractères</div>
+              }
+            </div>
+            }
+          </div>
+          <div class="mb-3">
+            <label for="remarqueDate" class="form-label">Date *</label>
+            <input type="date" class="form-control" id="remarqueDate" formControlName="date"
+              [class.is-invalid]="rmf['date'].invalid && (rmf['date'].dirty || rmf['date'].touched)">
+            @if (rmf['date'].invalid && (rmf['date'].dirty || rmf['date'].touched)) {
+            <div class="invalid-feedback">
+              La date est requise
+            </div>
+            }
+          </div>
+          <div class="mb-3">
+            <label for="remarqueCommentaire" class="form-label">Commentaire</label>
+            <textarea class="form-control" id="remarqueCommentaire" formControlName="commentaire" rows="3"></textarea>
+          </div>
+        </form>
+        }
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="closeRemarqueModal()">
+          @if (isViewingRemarque) {
+          Fermer
+          } @else {
+          Annuler
+          }
+        </button>
+        @if (!isViewingRemarque) {
+        <button type="button" class="btn btn-primary" (click)="saveRemarque()"
+          [disabled]="remarqueForm.invalid || isCreatingRemarque">
+          @if (isCreatingRemarque) {
+          <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+          Enregistrement...
+          } @else if (isEditingRemarque) {
+          Modifier
+          } @else {
+          Enregistrer
+          }
+        </button>
+        }
+      </div>
+    </div>
+  </div>
+</div>
+<div class="modal-backdrop fade show"></div>
+}

@@ -1,0 +1,227 @@
+:host {
+  display: block;
+}
+
+.filiales-container {
+  padding: 1.5rem;
+  background-color: #f8fafc;
+  min-height: 100vh;
+}
+
+/* ===== Messages d'alerte ===== */
+.alert {
+  border-radius: 0.75rem;
+  border: none;
+  padding: 1rem 1.25rem;
+  margin-bottom: 1.5rem;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  animation: slideDown 0.3s ease-out;
+}
+
+.alert-danger {
+  background: linear-gradient(135deg, #fee 0%, #fff5f5 100%);
+  color: #dc3545;
+  border-left: 4px solid #dc3545;
+}
+
+
+
+
+.alert-success {
+  background: linear-gradient(135deg, #f0fff4 0%, #f7fff8 100%);
+  color: #28a745;
+  border-left: 4px solid #28a745;
+}
+
+.alert .btn-close {
+  padding: 0.75rem;
+}
+
+@keyframes slideDown {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ===== Header ===== */
+.header-section {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 2rem;
+  padding: 1.5rem;
+  background: white;
+  border-radius: 1rem;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+  border: 1px solid #e2e8f0;
+}
+
+.page-title {
+  font-size: 1.75rem;
+  font-weight: 700;
+  margin: 0 0 0.5rem 0;
+  color: #1e293b;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.page-title i {
+  color: #26c4ec;
+  font-size: 1.5rem;
+}
+
+.page-subtitle {
+  color: #64748b;
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.stat-badge {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 1.25rem 1.75rem;
+  background: linear-gradient(135deg, #26c4ec 0%, #26c4ec 100%);
+  border-radius: 0.75rem;
+  color: white;
+  min-width: 110px;
+}
+
+.stat-count {
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1;
+  margin-bottom: 0.25rem;
+}
+
+.stat-label {
+  font-size: 0.875rem;
+  font-weight: 500;
+  opacity: 0.95;
+}
+
+/* ===== Barre de recherche ===== */
+.search-section {
+  margin-bottom: 2rem;
+}
+
+.search-box {
+  background: white;
+  border-radius: 0.75rem;
+  padding: 1.5rem;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+  border: 1px solid #e2e8f0;
+}
+
+.search-box::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, #26c4ec 0%, #26c4ec 100%);
+  border-radius: 0.75rem 0.75rem 0 0;
+}
+
+/* Dans filial.component.css, ajoutez ces styles */
+
+/* Style pour le bouton d'impression générale */
+.btn-outline-danger {
+  border-color: #dc3545;
+  color: #dc3545;
+  transition: all 0.3s ease;
+}
+
+.btn-outline-danger:hover:not(:disabled) {
+  background-color: #dc3545;
+  color: white;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 10px rgba(220, 53, 69, 0.3);
+}
+
+/* Style pour le bouton d'impression par ligne */
+.btn-outline-info {
+  border-color: #17a2b8;
+  color: #17a2b8;
+  transition: all 0.3s ease;
+}
+
+.btn-outline-info:hover:not(:disabled) {
+  background-color: #17a2b8;
+  color: white;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 10px rgba(23, 162, 184, 0.3);
+}
+
+/* Animation pour tous les boutons */
+.action-buttons .btn {
+  transition: all 0.2s ease;
+}
+
+.action-buttons .btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+}
+
+/* Ajustement pour l'en-tête des actions */
+.header-actions {
+  display: flex;
+  align-items: center;
+}
+
+/* Style pour le badge de statistiques */
+.stat-badge {
+  padding: 8px 16px;
+  border-radius: 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 80px;
+}
+
+.stat-count {
+  font-size: 1.5rem;
+  font-weight: bold;
+  line-height: 1;
+}
+
+.stat-label {
+  font-size: 0.75rem;
+  opacity: 0.9;
+  text-transform: uppercase;
+}
+
+/* Style pour l'impression */
+@media print {
+  /* Cache les éléments non imprimables */
+  .btn, 
+  .action-buttons,
+  .form-card,
+  .search-section,
+  .pagination-section {
+    display: none !important;
+  }
+  
+  /* Ajuste la largeur pour l'impression */
+  .left-column {
+    flex: 0 0 100%;
+    max-width: 100%;
+  }
+  
+  /* Assure que le tableau prend toute la largeur */
+  .table {
+    width: 100% !important;
+  }
+  
+  /* Style pour l'impression des lignes */
+  tr {
+    page-break-inside: avoid;
+  }
+}
+

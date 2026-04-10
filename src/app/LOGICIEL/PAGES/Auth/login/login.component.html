@@ -1,0 +1,102 @@
+<div class="login-container">
+  <div class="login-card">
+    <!-- Header -->
+    <div class="login-header">
+      <div class="logo-container">
+        <i class="fas fa-shield-alt logo-icon"></i>
+        <h1 class="logo-text">P  <span> SM</span></h1>
+      </div>
+      <p class="welcome-text">Bienvenue connectez-vous à votre compte</p>
+    </div>
+
+    <!-- Login Form -->
+    <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" class="login-form">
+      <!-- Username -->
+      <div class="form-group">
+        <label class="form-label">
+          <i class="fas fa-user"></i>
+          Nom d'utilisateur
+        </label>
+        <div class="input-container">
+          <input type="text" formControlName="username" class="form-input"
+                 placeholder="Entrez votre nom d'utilisateur"
+                 [class.error]="submitted && f['username'].invalid"
+                 autocomplete="username">
+          <i class="fas fa-user input-icon-right"></i>
+        </div>
+        <div *ngIf="submitted && f['username'].errors" class="error-message">
+          <i class="fas fa-exclamation-circle"></i>
+          <span *ngIf="f['username'].errors['required']">
+            Le nom d'utilisateur est requis
+          </span>
+          <span *ngIf="f['username'].errors['minlength']">
+            Minimum 3 caractères
+          </span>
+        </div>
+      </div>
+
+      <!-- Password -->
+      <div class="form-group">
+        <label class="form-label">
+          <i class="fas fa-lock"></i>
+          Mot de passe
+        </label>
+        <div class="input-container">
+          <input [type]="showPassword ? 'text' : 'password'" 
+                 formControlName="password" 
+                 class="form-input"
+                 placeholder="Entrez votre mot de passe"
+                 [class.error]="submitted && f['password'].invalid"
+                 autocomplete="current-password">
+          <button type="button" 
+                  class="password-toggle" 
+                  (click)="togglePasswordVisibility()" 
+                  tabindex="-1">
+            <i class="fas" [class.fa-eye]="showPassword" [class.fa-eye-slash]="!showPassword"></i>
+          </button>
+        </div>
+        <div *ngIf="submitted && f['password'].errors" class="error-message">
+          <i class="fas fa-exclamation-circle"></i>
+          <span *ngIf="f['password'].errors['required']">
+            Le mot de passe est requis
+          </span>
+          <span *ngIf="f['password'].errors['minlength']">
+            Minimum 6 caractères
+          </span>
+        </div>
+      </div>
+
+      <!-- Options 
+      <div class="form-options">
+        <label class="checkbox-container">
+          <input type="checkbox" formControlName="rememberMe">
+          <span class="checkmark"></span>
+          <span class="checkbox-label">Se souvenir de moi</span>
+        </label>
+      </div>
+      -->
+      
+      <!-- Submit Button -->
+      <button type="submit" 
+              class="login-btn" 
+              [disabled]="loginForm.invalid || loading" 
+              [class.loading]="loading">
+        <span *ngIf="loading" class="spinner"></span>
+        <span class="btn-text">Se connecter</span>
+        <i class="fas fa-arrow-right btn-icon"></i>
+      </button>
+
+      <!-- API Error Message -->
+       
+      <div *ngIf="errorMessage" class="error-message-api">
+        <div class="error-content">
+          <i class="fas fa-exclamation-triangle"></i>
+          <span>{{ getPasswordErrorMessage() }}</span>
+        </div>
+        <button class="close-error" (click)="clearError()" aria-label="Fermer">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+    </form>
+  </div>
+</div>

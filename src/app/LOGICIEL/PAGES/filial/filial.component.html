@@ -1,0 +1,336 @@
+<div class="filiales-container">
+ 
+
+  <!-- Header -->
+  <div class="header-section mb-4 d-flex justify-content-between align-items-center">
+    <div class="header-content">
+      <h1 class="page-title mb-2">
+        <i class="fas fa-building me-2"></i>
+        Gestion des Filiales
+      </h1>
+      <p class="page-subtitle text-muted mb-0">Gérez toutes les filiales de votre entreprise</p>
+    </div>
+    <div class="header-actions d-flex align-items-center">
+      <div class="stat-badge bg-primary text-white me-3">
+        <span class="stat-count">{{ totalElements || 0 }}</span>
+        <span class="stat-label">Filiales</span>
+      </div>
+
+      <button class="btn btn-outline-danger" (click)="imprimerToutesFiliales()"
+        [disabled]="filiales.length === 0 || loading" title="Imprimer toutes les filiales">
+        <i class="fas fa-print me-2"></i>
+        Imprimer la liste
+      </button>
+    </div>
+  </div>
+
+  <!-- Barre de recherche -->
+  <div class="search-section mb-4">
+    <div class="search-box position-relative">
+      <i class="fas fa-search search-icon position-absolute"></i>
+      <input type="text" class="search-input form-control ps-5"
+        placeholder="Rechercher une filiale par nom, pays ou adresse..." [(ngModel)]="searchTerm"
+        (input)="onSearchInput()" [disabled]="loading">
+
+      <div class="search-controls mt-2 d-flex justify-content-between align-items-center">
+        <div class="search-hint text-muted small">
+          <i class="fas fa-info-circle me-1"></i>
+          {{ totalElements || 0 }} filiale(s) trouvée(s)
+        </div>
+
+        <div>
+          <button *ngIf="searchTerm" class="btn btn-sm btn-outline-secondary" (click)="clearSearch()"
+            [disabled]="loading">
+            <i class="fas fa-times me-1"></i> Effacer
+          </button>
+
+          <button class="btn btn-sm btn-outline-primary ms-2" (click)="refreshList()" [disabled]="loading">
+            <i class="fas fa-sync-alt" [class.fa-spin]="loading"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Contenu principal -->
+  <div class="main-content row g-4">
+    <!-- Colonne gauche : Tableau des filiales -->
+    <div class="left-column col-lg-8">
+      <div class="card table-card h-100">
+        <div class="card-header d-flex justify-content-between align-items-center bg-light">
+          <h3 class="card-title mb-0">
+            <i class="fas fa-list me-2"></i>
+            Liste des Filiales
+          </h3>
+        </div>
+
+        <div class="card-body p-0">
+          <!-- État de chargement -->
+          <div *ngIf="loading" class="loading-state text-center py-5">
+            <div class="spinner-border text-primary" role="status">
+              <span class="visually-hidden">Chargement...</span>
+            </div>
+            <p class="mt-2 text-muted">Chargement des filiales...</p>
+          </div>
+
+          <!-- Tableau ou message vide -->
+          <div *ngIf="!loading" class="h-100 d-flex flex-column">
+            <!-- Aucune filiale -->
+            <div *ngIf="filiales.length === 0" class="no-data text-center py-5 px-3">
+              <div class="empty-state">
+                <i class="fas fa-building fa-4x text-muted mb-3"></i>
+                <h4 class="mb-3">{{ searchTerm ? 'Aucune filiale trouvée' : 'Aucune filiale enregistrée' }}</h4>
+                <p class="text-muted mb-4">
+                  {{ searchTerm ?
+                  'Aucune filiale ne correspond à votre recherche "' + searchTerm + '"' :
+                  'Commencez par ajouter votre première filiale'
+                  }}
+                </p>
+                <button class="btn btn-outline-primary mt-2" (click)="clearSearch()" *ngIf="searchTerm"
+                  [disabled]="loading">
+                  <i class="fas fa-times me-2"></i>
+                  Effacer la recherche
+                </button>
+              </div>
+            </div>
+
+            <!-- Filiales trouvées -->
+            <div *ngIf="filiales.length > 0" class="h-100 d-flex flex-column">
+              <div class="table-responsive flex-grow-1">
+                <table class="table table-hover mb-0">
+                  <thead class="table-light">
+                    <tr>
+                      <th scope="col">Nom</th>
+                      <th scope="col">Pays</th>
+                      <th scope="col">Adresse</th> <!-- ← AJOUT nouvelle colonne -->
+                      <th scope="col" class="text-end">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr *ngFor="let filiale of paginatedFiliales">
+                      <td class="filiale-name align-middle">
+                        <div class="d-flex align-items-center">
+                          <div class="filiale-icon bg-primary bg-opacity-10 rounded-circle p-2 me-3">
+                            <i class="fas fa-building text-primary"></i>
+                          </div>
+                          <div>
+                            <strong class="d-block">{{ filiale.nom || 'Non spécifié' }}</strong>
+                          </div>
+                        </div>
+                      </td>
+
+                      <td class="filiale-country align-middle">
+                        <span class="country-badge badge bg-info bg-opacity-10 text-info">
+                          <i class="fas fa-globe-americas me-1"></i>
+                          {{ filiale.pays || 'Non spécifié' }}
+                        </span>
+                      </td>
+
+                      <!-- NOUVELLE COLONNE ADRESSE -->
+                      <td class="filiale-address align-middle">
+                        <span class="address-badge" [class.text-muted]="!filiale.adresse"
+                          [title]="filiale.adresse || 'Adresse non renseignée'">
+                          <i class="fas fa-map-marker-alt me-1" [class.text-danger]="filiale.adresse"></i>
+                          {{ filiale.adresse ? (filiale.adresse.length > 30 ? (filiale.adresse | slice:0:30) + '...' :
+                          filiale.adresse) : 'Non renseignée' }}
+                        </span>
+                      </td>
+
+                      <td class="text-end align-middle">
+                        <div class="action-buttons">
+                          <button class="btn btn-sm btn-outline-primary me-1" (click)="editFiliale(filiale)"
+                            title="Modifier" [disabled]="saving">
+                            <i class="fas fa-edit"></i>
+                          </button>
+
+                          <button class="btn btn-sm btn-outline-info me-1" (click)="imprimerFiliale(filiale)"
+                            title="Imprimer cette filiale" [disabled]="saving">
+                            <i class="fas fa-print"></i>
+                          </button>
+
+                          <button class="btn btn-sm btn-outline-danger"
+                            (click)="deleteFiliale(filiale.publicId, filiale.nom)" title="Supprimer"
+                            [disabled]="saving">
+                            <i class="fas fa-trash"></i>
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <!-- Pagination -->
+              <div class="pagination-section border-top p-3">
+                <div class="row align-items-center">
+                  <div class="col-md-4">
+                    <div class="pagination-info text-muted small">
+                      <i class="fas fa-info-circle me-1"></i>
+                      Affichage de {{ startIndex }} à {{ endIndex }} sur {{ totalElements }} filiales
+                    </div>
+                  </div>
+                  <div class="col-md-8">
+                    <div class="d-flex justify-content-between align-items-center">
+                      <nav aria-label="Navigation des filiales">
+                        <ul class="pagination mb-0">
+                          <li class="page-item" [class.disabled]="currentPage === 0">
+                            <button class="page-link" (click)="previousPage()" [disabled]="currentPage === 0 || loading"
+                              title="Page précédente">
+                              <i class="fas fa-chevron-left"></i>
+                            </button>
+                          </li>
+
+                          <!-- Pages -->
+                          <li *ngFor="let page of getPages()" class="page-item"
+                            [class.active]="page === (currentPage + 1)" [class.disabled]="page === '...'">
+                            <button class="page-link" (click)="page !== '...' ? goToPage(page) : null"
+                              [disabled]="page === '...' || loading">
+                              {{ page }}
+                            </button>
+                          </li>
+
+                          <li class="page-item" [class.disabled]="currentPage === totalPages - 1">
+                            <button class="page-link" (click)="nextPage()"
+                              [disabled]="currentPage === totalPages - 1 || loading" title="Page suivante">
+                              <i class="fas fa-chevron-right"></i>
+                            </button>
+                          </li>
+                        </ul>
+                      </nav>
+
+                      <div class="page-size-selector ms-3">
+                        <label class="form-label me-2 mb-0 small">Afficher :</label>
+                        <select class="form-select form-select-sm" [(ngModel)]="pageSize" (change)="onPageSizeChange()"
+                          [disabled]="loading" style="width: 70px;">
+                          <option value="5">5</option>
+                          <option value="10">10</option>
+                          <option value="20">20</option>
+                          <option value="50">50</option>
+                        </select>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Colonne droite : Formulaire -->
+    <div class="right-column col-lg-4">
+      <div class="card form-card h-100">
+        <div class="card-header bg-light">
+          <h3 class="card-title mb-0">
+            <i class="fas" [class.fa-edit]="isEditing" [class.fa-plus]="!isEditing" class="me-2"></i>
+            {{ isEditing ? 'Modifier la filiale' : 'Ajouter une filiale' }}
+          </h3>
+        </div>
+
+        <div class="card-body">
+          <form [formGroup]="filialeForm" (ngSubmit)="saveFiliale()" class="filiale-form">
+            <!-- Nom de la filiale -->
+            <div class="mb-3">
+              <label for="nom" class="form-label fw-medium">
+                <i class="fas fa-signature me-1"></i>
+                Nom de la filiale <span class="text-danger">*</span>
+              </label>
+              <input type="text" id="nom" formControlName="nom" class="form-control"
+                placeholder="Ex: Filiale Paris, Agence Lyon..."
+                [class.is-invalid]="f['nom'].invalid && (f['nom'].dirty || f['nom'].touched)" [disabled]="saving">
+
+              <div *ngIf="f['nom'].invalid && (f['nom'].dirty || f['nom'].touched)" class="invalid-feedback">
+                <div *ngIf="f['nom'].errors?.['required']">
+                  <i class="fas fa-exclamation-circle me-1"></i> Le nom est requis
+                </div>
+                <div *ngIf="f['nom'].errors?.['minlength']">
+                  <i class="fas fa-exclamation-circle me-1"></i> Minimum 2 caractères
+                </div>
+                <div *ngIf="f['nom'].errors?.['maxlength']">
+                  <i class="fas fa-exclamation-circle me-1"></i> Maximum 300 caractères
+                </div>
+              </div>
+            </div>
+
+            <!-- Pays -->
+            <div class="mb-3">
+              <label for="pays" class="form-label fw-medium">
+                <i class="fas fa-globe-americas me-1"></i>
+                Pays <span class="text-danger">*</span>
+              </label>
+              <select id="pays" formControlName="pays" class="form-select"
+                [class.is-invalid]="f['pays'].invalid && (f['pays'].dirty || f['pays'].touched)"
+                [disabled]="saving || loadingPays">
+                <option value="" disabled selected>Sélectionnez un pays</option>
+                <option *ngFor="let country of availableCountries" [value]="country">
+                  {{ country }}
+                </option>
+              </select>
+
+              <div *ngIf="f['pays'].invalid && (f['pays'].dirty || f['pays'].touched)" class="invalid-feedback">
+                <div *ngIf="f['pays'].errors?.['required']">
+                  <i class="fas fa-exclamation-circle me-1"></i> Le pays est requis
+                </div>
+              </div>
+
+              <!-- Indicateur de chargement des pays -->
+              <div *ngIf="loadingPays" class="mt-2">
+                <div class="alert alert-info alert-sm py-2 mb-0">
+                  <i class="fas fa-spinner fa-spin me-1"></i>
+                  Chargement des pays...
+                </div>
+              </div>
+
+              <!-- Aucun pays disponible -->
+              <div *ngIf="!loadingPays && availableCountries.length === 0" class="mt-2">
+                <div class="alert alert-warning alert-sm py-2 mb-0">
+                  <i class="fas fa-exclamation-triangle me-1"></i>
+                  Aucun pays disponible
+                </div>
+              </div>
+            </div>
+
+            <!-- NOUVEAU CHAMP ADRESSE -->
+            <!-- Version simplifiée sans les optional chains problématiques -->
+<div class="mb-4">
+  <label for="adresse" class="form-label fw-medium">
+    <i class="fas fa-map-marker-alt me-1"></i>
+    Adresse
+  </label>
+  <textarea id="adresse" formControlName="adresse" class="form-control" rows="3"
+    placeholder="Ex: 123 Rue de la Paix, 75001 Paris..."
+    [class.is-invalid]="filialeForm.get('adresse')?.invalid && (filialeForm.get('adresse')?.dirty || filialeForm.get('adresse')?.touched)"
+    [disabled]="saving"></textarea>
+
+  <!-- Message d'erreur -->
+  <div *ngIf="filialeForm.get('adresse')?.invalid && (filialeForm.get('adresse')?.dirty || filialeForm.get('adresse')?.touched)" 
+       class="invalid-feedback">
+    <div *ngIf="filialeForm.get('adresse')?.errors?.['maxlength']">
+      <i class="fas fa-exclamation-circle me-1"></i> 
+      Maximum {{ filialeForm.get('adresse')?.errors?.['maxlength']?.requiredLength }} caractères
+    </div>
+  </div>
+</div>
+
+            <!-- Actions du formulaire -->
+            <div class="form-actions mt-4 pt-3 border-top">
+              <div class="d-flex justify-content-between">
+                <button type="button" class="btn btn-outline-secondary" (click)="cancelForm()" [disabled]="saving"
+                  *ngIf="isEditing">
+                  <i class="fas fa-times me-1"></i> Annuler
+                </button>
+
+                <button type="submit" class="btn" [class.btn-success]="!isEditing" [class.btn-warning]="isEditing"
+                  [disabled]="filialeForm.invalid || saving || loadingPays || availableCountries.length === 0">
+                  <span *ngIf="saving" class="spinner-border spinner-border-sm me-1"></span>
+                  {{ saving ? 'Enregistrement...' : (isEditing ? 'Mettre à jour' : 'Ajouter') }}
+                </button>
+              </div>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

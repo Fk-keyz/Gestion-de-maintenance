@@ -1,0 +1,291 @@
+<div class="type-prestation-container">
+  <!-- En-tête -->
+  <div class="header">
+    <div class="header-content">
+      <h1>📊 Gestion des Types d'activités</h1>
+      <p class="header-subtitle">Gérez les différents types d'activités disponibles</p>
+    </div>
+
+    <div class="header-stats">
+      <div class="stat">
+        <span class="stat-label">Total</span>
+        <span class="stat-value">{{ getTotalCount() }}</span>
+      </div>
+      <div class="stat">
+        <span class="stat-label">Disponibles</span>
+        <span class="stat-value">{{ getActiveCount() }}</span>
+      </div>
+      <div class="stat">
+        <span class="stat-label">Supprimés</span>
+        <span class="stat-value">{{ getDeletedCount() }}</span>
+      </div>
+    </div>
+  </div>
+
+ 
+
+<!-- Barre de recherche -->
+<div class="search-section">
+  <div class="search-box">
+    <input 
+      type="text" 
+      [(ngModel)]="searchTerm" 
+      placeholder="🔍 Rechercher un type d'activité..." 
+      class="search-input"
+      [disabled]="isLoading"
+      (input)="onSearchInput()">
+    @if (searchTerm) {
+    <button class="btn-clear-search" (click)="clearSearch()" [disabled]="isLoading">
+      ×
+    </button>
+    }
+    <div class="search-hint">
+      {{ totalElements }} type(s) trouvé(s)
+    </div>
+  </div>
+</div>
+  <!-- Contenu principal : deux colonnes -->
+  <div class="main-content">
+    <!-- Colonne gauche : Liste des types -->
+    <div class="left-column">
+      <div class="type-prestation-list">
+        <div class="list-header">
+          <h2> Liste des Types d'activités</h2>
+          <div class="list-actions">
+
+            <button class="btn btn-outline-danger ms-3" (click)="imprimerTousTypes()"
+              [disabled]="typePrestations.length === 0 || isLoading" title="Imprimer tous les types">
+              <i class="fas fa-print me-2"></i>
+              Imprimer la liste
+            </button>
+            <button class="btn btn-refresh" (click)="loadTypePrestations()" [disabled]="isLoading" title="Rafraîchir">
+              🔄
+            </button>
+            <button class="btn btn-add" (click)="toggleAddForm()" [disabled]="isLoading">
+              ➕ Ajouter
+            </button>
+          </div>
+        </div>
+
+        <!-- Indicateur de chargement -->
+        @if (isLoading) {
+        <div class="loading">
+          <div class="spinner"></div>
+          <p>Chargement des types d'activité...</p>
+        </div>
+        }
+
+        <!-- Message si aucun type -->
+        @if (!isLoading && typePrestations.length === 0) {
+        <div class="empty-state">
+          <div class="empty-icon">📊</div>
+          <p>Aucun type d'activité disponible.</p>
+          <button class="btn btn-add" (click)="toggleAddForm()">
+            ➕ Créer le premier type
+          </button>
+        </div>
+        }
+
+        <!-- Tableau des types d'activité -->
+        @if (!isLoading && typePrestations.length > 0) {
+        <div class="table-responsive">
+          <table class="type-prestation-table">
+            <thead>
+              <tr>
+                <th class="libelle-header">Libellé</th>
+                <th class="category-header">Catégorie</th>
+                <th class="actions-header">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (type of typePrestations; track type.publicId) {
+              <tr [class.deleted]="isStatusDeleted(type.status)">
+                <td class="libelle-cell">
+                  <div class="libelle-content">
+                    <div class="libelle-details">
+                      <span class="libelle-text">{{ type.libelle }}</span>
+                      <div class="libelle-meta">
+                      </div>
+                    </div>
+                  </div>
+                </td>
+
+                <td class="category-cell">
+                  @if (type.categoriePrestation) {
+                  <span class="category-badge">
+                    {{ type.categoriePrestation.libelle }}
+                  </span>
+                  } @else {
+                  <span class="category-none">Non assigné</span>
+                  }
+                </td>
+
+
+
+                <td class="actions-cell">
+                  <div class="actions-container">
+                    <button class="btn-icon btn-edit" (click)="prepareEdit(type)" title="Modifier"
+                      [disabled]="isStatusDeleted(type.status) || isLoading">
+                      <i class="fas fa-edit"></i>
+                    </button>
+                    <button class="btn-icon btn-delete" (click)="deleteTypePrestation(type.publicId, type.libelle)"
+                      title="Supprimer" [disabled]="isStatusDeleted(type.status) || isLoading">
+                      <i class="fas fa-trash"></i>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+              }
+            </tbody>
+          </table>
+
+          <!-- Pagination -->
+          @if (totalElements > 0) {
+          <div class="pagination-top">
+            <div class="pagination-info">
+              Page {{ currentPage + 1 }} sur {{ totalPages }} •
+              Affichage de {{ startIndex }} à {{ endIndex }} sur {{ totalElements }} types
+            </div>
+            <div class="pagination-controls">
+              <button class="btn-pagination" (click)="previousPage()" [disabled]="currentPage === 0 || isLoading">
+                ←
+              </button>
+              <div class="page-numbers">
+                @for (page of getPages(); track page) {
+                <button class="page-number" [class.active]="page === (currentPage + 1)" (click)="goToPage(page)"
+                  [disabled]="isLoading">
+                  {{ page }}
+                </button>
+                }
+              </div>
+              <button class="btn-pagination" (click)="nextPage()"
+                [disabled]="currentPage === totalPages - 1 || isLoading">
+                →
+              </button>
+              <select class="page-size-select" [(ngModel)]="pageSize" (change)="onPageSizeChange()"
+                [disabled]="isLoading">
+                @for (size of pageSizeOptions; track size) {
+                <option [value]="size">{{ size }} / page</option>
+                }
+              </select>
+            </div>
+          </div>
+          }
+        </div>
+        }
+      </div>
+    </div>
+
+    <!-- Colonne droite : Formulaire -->
+    <div class="right-column">
+      <!-- Formulaire d'ajout -->
+      @if (showAddForm && !showEditForm) {
+      <div class="form-card">
+        <div class="form-header">
+          <h2>📝 Nouveau Type d'Activité</h2>
+          <button class="btn-close" (click)="cancelAdd()">×</button>
+        </div>
+        <form (ngSubmit)="addTypePrestation()" #addForm="ngForm">
+          <div class="form-group">
+            <label for="libelle">
+              <span class="required">*</span> Libellé
+            </label>
+            <input type="text" id="libelle" name="libelle" [(ngModel)]="newTypePrestation.libelle" required
+              maxlength="300" placeholder="Ex: Consultation, Formation, Maintenance, etc." [disabled]="isLoading">
+            <small>Nom du type d'activité (max 300 caractères)</small>
+          </div>
+
+          <div class="form-group">
+            <label for="categorie">Catégorie</label>
+            <select id="categorie" name="categorie" [(ngModel)]="newTypePrestation.categoriePublicId"
+              [disabled]="isLoadingCategories || isLoading">
+              <option value="">-- Sélectionner une catégorie --</option>
+              @for (categorie of categories; track categorie.publicId) {
+              <option [value]="categorie.publicId">
+                {{ categorie.libelle }}
+              </option>
+              }
+            </select>
+            <small>Optionnel : choisissez une catégorie associée</small>
+          </div>
+
+
+
+          <div class="form-actions">
+            <button type="button" class="btn btn-cancel" (click)="cancelAdd()" [disabled]="isLoading">
+              Annuler
+            </button>
+            <button type="submit" class="btn btn-submit" [disabled]="isLoading || !newTypePrestation.libelle.trim()">
+              @if (isLoading) {
+              <span> Enregistrement...</span>
+              } @else {
+              <span> Enregistrer</span>
+              }
+            </button>
+          </div>
+        </form>
+      </div>
+      }
+
+      <!-- Formulaire d'édition -->
+      @if (showEditForm) {
+      <div class="form-card edit-mode">
+        <div class="form-header">
+          <h2>Modifier le Type d'Activité</h2>
+          <button class="btn-close" (click)="cancelEdit()">×</button>
+        </div>
+        <form (ngSubmit)="updateTypePrestation()" #editForm="ngForm">
+          <div class="form-group">
+            <label for="editLibelle">
+              <span class="required">*</span> Libellé
+            </label>
+            <input type="text" id="editLibelle" name="editLibelle" [(ngModel)]="editTypePrestation.libelle" required
+              maxlength="300" [disabled]="isLoading">
+          </div>
+
+          <div class="form-group">
+            <label for="editCategorie">Catégorie</label>
+            <select id="editCategorie" name="editCategorie" [(ngModel)]="selectedEditCategoryId"
+              (ngModelChange)="onEditCategoryChange($event)" [disabled]="isLoadingCategories || isLoading">
+              <option value="">-- Sélectionner une catégorie --</option>
+              @for (categorie of categories; track categorie.publicId) {
+              <option [value]="categorie.publicId">
+                {{ categorie.libelle }}
+              </option>
+              }
+            </select>
+          </div>
+
+
+
+          <div class="form-actions">
+            <button type="button" class="btn btn-cancel" (click)="cancelEdit()" [disabled]="isLoading">
+              Annuler
+            </button>
+            <button type="submit" class="btn btn-submit" [disabled]="isLoading || !editTypePrestation.libelle.trim()">
+              @if (isLoading) {
+              <span> Mise à jour...</span>
+              } @else {
+              <span> Mettre à jour</span>
+              }
+            </button>
+          </div>
+        </form>
+      </div>
+      }
+
+      <!-- Statistiques ou invite -->
+      @if (!showAddForm && !showEditForm) {
+      <div class="form-prompt">
+        <div class="form-icon"></div>
+        <h3>Gestion des Types</h3>
+        <p>Ajoutez, modifiez ou supprimez des types d'activités.</p>
+        <p>Associez-les à des catégories pour une meilleure organisation.</p>
+        <button class="btn btn-add-large" (click)="toggleAddForm()" [disabled]="isLoading">
+          Ajouter un Type
+        </button>
+      </div>
+      }
+    </div>
+  </div>
+</div>

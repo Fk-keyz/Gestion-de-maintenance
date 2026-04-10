@@ -1,0 +1,511 @@
+<!-- components/agence/agence.component.html -->
+<div class="clients-container">
+  <!-- Messages -->
+  <div *ngIf="errorMessage" class="alert alert-danger alert-dismissible fade show" role="alert">
+    {{ errorMessage }}
+    <button type="button" class="btn-close" (click)="errorMessage = ''"></button>
+  </div>
+
+  <div *ngIf="successMessage" class="alert alert-success alert-dismissible fade show" role="alert">
+    {{ successMessage }}
+    <button type="button" class="btn-close" (click)="successMessage = ''"></button>
+  </div>
+
+  <!-- Header -->
+  <div class="header-section">
+    <div class="header-content">
+      <h1 class="page-title">
+        <i class="fas fa-landmark me-2"></i>
+        Gestion des Agences
+      </h1>
+      <p class="page-subtitle">Administrez l'ensemble des agences des clients</p>
+    </div>
+    <div class="header-actions">
+      <button class="btn btn-primary" (click)="showAddAgence()" [disabled]="loadingClients">
+        <i class="fas fa-plus-circle me-2"></i>
+        Ajouter une agence
+      </button>
+      <button class="btn btn-import" (click)="showImport()">
+        <i class="fas fa-file-import me-2"></i>
+        Importer
+      </button>
+    </div>
+  </div>
+
+  <!-- Statistiques -->
+  <div class="stats-section">
+    <div class="row">
+      <div class="col-md-4 mb-4">
+        <div class="stat-card total-clients">
+          <div class="stat-icon">
+            <i class="fas fa-landmark"></i>
+          </div>
+          <div class="stat-content">
+            <h3 class="stat-value">{{ getTotalAgences() }}</h3>
+            <p class="stat-label">Agences totales</p>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-4 mb-4">
+        <div class="stat-card centralized-clients">
+          <div class="stat-icon">
+            <i class="fas fa-crown"></i>
+          </div>
+          <div class="stat-content">
+            <h3 class="stat-value">{{ getSiegeAgencesCount() }}</h3>
+            <p class="stat-label">Sièges sociaux</p>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-4 mb-4">
+        <div class="stat-card active-clients">
+          <div class="stat-icon">
+            <i class="fas fa-building"></i>
+          </div>
+          <div class="stat-content">
+            <h3 class="stat-value">{{ getAgencesCount() }}</h3>
+            <p class="stat-label">Agences régulières</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Barre de recherche -->
+  <div class="search-section">
+    <div class="search-box">
+      <i class="fas fa-search search-icon"></i>
+      <input 
+        type="text" 
+        class="search-input" 
+        [(ngModel)]="searchTerm"
+        (input)="searchAgences()"
+        placeholder="Rechercher une agence par nom, email, téléphone ou client..."
+      >
+      <div class="search-hint">
+        {{ filteredAgences.length }} agence(s) trouvée(s)
+      </div>
+    </div>
+  </div>
+
+  <!-- Tableau des agences -->
+  <div class="table-section">
+    <div *ngIf="loading" class="loading-container">
+      <div class="spinner-border text-primary" role="status">
+        <span class="visually-hidden">Chargement...</span>
+      </div>
+      <p class="mt-2">Chargement des agences...</p>
+    </div>
+
+    <div *ngIf="!loading" class="table-responsive">
+      <table class="clients-table" *ngIf="filteredAgences.length > 0">
+        <thead>
+          <tr>
+            <th>Nom de l'agence</th>
+            <th>Téléphone</th>
+            <th>Email</th>
+            <th>Client</th>
+            <th>Statut</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let agence of paginatedAgences">
+            <td>
+              <div class="client-info">
+                <strong>{{ agence.nom }}</strong>
+              </div>
+            </td>
+            <td>
+              {{ agence.telephone }}
+            </td>
+            <td>
+              <a href="mailto:{{ agence.email }}" class="email-link">{{ agence.email }}</a>
+            </td>
+            <td>
+              <span class="filiale-info">
+                {{ getClientName(agence) }}
+              </span>
+            </td>
+            <td>
+              <span [class]="agence.siege ? 'badge bg-primary' : 'badge bg-info'">
+                {{ agence.siege ? 'Siège' : 'Agence' }}
+              </span>
+            </td>
+            <td>
+              <div class="action-buttons">
+                <button class="btn btn-sm btn-outline-primary me-1" (click)="editAgence(agence)" title="Modifier">
+                  <i class="fas fa-edit"></i>
+                </button>
+                <button class="btn btn-sm btn-outline-danger" (click)="deleteAgence(agence.publicId, agence.nom)" title="Supprimer">
+                  <i class="fas fa-trash"></i>
+                </button>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <!-- Ligne vide - aucune agence -->
+      <div *ngIf="!loading && filteredAgences.length === 0" class="no-data">
+        <div class="empty-state">
+          <i class="fas fa-landmark empty-icon"></i>
+          <h4>{{ searchTerm ? 'Aucune agence trouvée' : 'Aucune agence enregistrée' }}</h4>
+          <p>
+            {{ searchTerm ? 
+              'Aucune agence ne correspond à votre recherche "' + searchTerm + '"' : 
+              'Commencez par ajouter votre première agence' 
+            }}
+          </p>
+          <button class="btn btn-primary mt-3" (click)="showAddAgence()" *ngIf="!searchTerm">
+            <i class="fas fa-plus-circle me-2"></i>
+            Ajouter la première agence
+          </button>
+          <button class="btn btn-outline-primary mt-3" (click)="clearSearch()" *ngIf="searchTerm">
+            <i class="fas fa-times me-2"></i>
+            Effacer la recherche
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pagination -->
+  <div *ngIf="!loading && filteredAgences.length > 0" class="pagination-container">
+    <div class="pagination-controls">
+      <!-- Sélecteur de nombre d'éléments par page -->
+      <div class="page-size-selector">
+        <label for="pageSize" class="form-label-sm">Agences par page :</label>
+        <select 
+          id="pageSize" 
+          class="form-select form-select-sm" 
+          [(ngModel)]="pageSize"
+          (change)="onPageSizeChange()"
+          style="width: 80px;"
+        >
+          <option value="5">5</option>
+          <option value="10">10</option>
+          <option value="20">20</option>
+          <option value="50">50</option>
+          <option value="100">100</option>
+        </select>
+      </div>
+
+      <!-- Navigation de pagination -->
+      <nav aria-label="Navigation de pagination">
+        <ul class="pagination pagination-sm">
+          <!-- Bouton Première page -->
+          <li class="page-item" [class.disabled]="currentPage === 1">
+            <button class="page-link" (click)="goToFirstPage()" [disabled]="currentPage === 1">
+              <i class="fas fa-angle-double-left"></i>
+            </button>
+          </li>
+          
+          <!-- Bouton Page précédente -->
+          <li class="page-item" [class.disabled]="currentPage === 1">
+            <button class="page-link" (click)="goToPreviousPage()" [disabled]="currentPage === 1">
+              <i class="fas fa-angle-left"></i>
+            </button>
+          </li>
+          
+          <!-- Numéros de page -->
+          <li class="page-item" *ngFor="let page of getPages()" [class.active]="page === currentPage">
+            <button class="page-link" (click)="goToPage(page)">
+              {{ page }}
+            </button>
+          </li>
+          
+          <!-- Bouton Page suivante -->
+          <li class="page-item" [class.disabled]="currentPage === totalPages">
+            <button class="page-link" (click)="goToNextPage()" [disabled]="currentPage === totalPages">
+              <i class="fas fa-angle-right"></i>
+            </button>
+          </li>
+          
+          <!-- Bouton Dernière page -->
+          <li class="page-item" [class.disabled]="currentPage === totalPages">
+            <button class="page-link" (click)="goToLastPage()" [disabled]="currentPage === totalPages">
+              <i class="fas fa-angle-double-right"></i>
+            </button>
+          </li>
+        </ul>
+      </nav>
+    </div>
+  </div>
+
+  <!-- Formulaire d'ajout/modification (Overlay) -->
+  <div class="form-overlay" *ngIf="showAddForm">
+    <div class="form-container">
+      <div class="form-header">
+        <h3 class="form-title">
+          <i class="fas fa-landmark me-2"></i>
+          {{ isEditing ? 'Modifier l\'agence' : 'Nouvelle agence' }}
+        </h3>
+        <button class="btn-close" (click)="cancelForm()">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+
+      <form [formGroup]="agenceForm" (ngSubmit)="saveAgence()" class="client-form">
+        <div class="form-group">
+          <label for="nom" class="form-label">
+            Nom de l'agence <span class="text-danger">*</span>
+          </label>
+          <input 
+            type="text" 
+            id="nom" 
+            formControlName="nom"
+            class="form-control" 
+            placeholder="Entrez le nom de l'agence"
+            [ngClass]="{'is-invalid': f['nom'].invalid && (f['nom'].dirty || f['nom'].touched)}"
+          >
+          <div *ngIf="f['nom'].invalid && (f['nom'].dirty || f['nom'].touched)" class="invalid-feedback">
+            <div *ngIf="f['nom'].errors?.['required']">Le nom est requis</div>
+            <div *ngIf="f['nom'].errors?.['minlength']">Minimum 2 caractères</div>
+            <div *ngIf="f['nom'].errors?.['maxlength']">Maximum 300 caractères</div>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="col-md-6">
+            <div class="form-group">
+              <label for="telephone" class="form-label">
+                Téléphone <span class="text-danger">*</span>
+              </label>
+              <input 
+                type="tel" 
+                id="telephone" 
+                formControlName="telephone"
+                class="form-control" 
+                placeholder="Ex: +33 1 23 45 67 89"
+                [ngClass]="{'is-invalid': f['telephone'].invalid && (f['telephone'].dirty || f['telephone'].touched)}"
+              >
+              <div *ngIf="f['telephone'].invalid && (f['telephone'].dirty || f['telephone'].touched)" class="invalid-feedback">
+                <div *ngIf="f['telephone'].errors?.['required']">Le téléphone est requis</div>
+                <div *ngIf="f['telephone'].errors?.['pattern']">Format de téléphone invalide</div>
+              </div>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="form-group">
+              <label for="email" class="form-label">
+                Email <span class="text-danger">*</span>
+              </label>
+              <input 
+                type="email" 
+                id="email" 
+                formControlName="email"
+                class="form-control" 
+                placeholder="exemple@domaine.com"
+                [ngClass]="{'is-invalid': f['email'].invalid && (f['email'].dirty || f['email'].touched)}"
+              >
+              <div *ngIf="f['email'].invalid && (f['email'].dirty || f['email'].touched)" class="invalid-feedback">
+                <div *ngIf="f['email'].errors?.['required']">L'email est requis</div>
+                <div *ngIf="f['email'].errors?.['email']">Format d'email invalide</div>
+                <div *ngIf="f['email'].errors?.['maxlength']">Maximum 50 caractères</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="clientPublicId" class="form-label">
+            Client <span class="text-danger">*</span>
+          </label>
+          <select 
+            id="clientPublicId" 
+            formControlName="clientPublicId"
+            class="form-select"
+            [ngClass]="{'is-invalid': f['clientPublicId'].invalid && (f['clientPublicId'].dirty || f['clientPublicId'].touched)}"
+            [disabled]="loadingClients"
+          >
+            <option value="" disabled selected>
+              {{ loadingClients ? 'Chargement des clients...' : 'Sélectionnez un client' }}
+            </option>
+            <option *ngFor="let client of clients" [value]="client.publicId">
+              {{ client.nom }}
+            </option>
+          </select>
+          <div *ngIf="f['clientPublicId'].invalid && (f['clientPublicId'].dirty || f['clientPublicId'].touched)" class="invalid-feedback">
+            Le client est requis
+          </div>
+          <div *ngIf="loadingClients" class="text-info small mt-1">
+            <i class="fas fa-spinner fa-spin"></i> Chargement des clients...
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Statut</label>
+          <div class="checkbox-group">
+            <label class="checkbox-label">
+              <input type="checkbox" formControlName="siege" class="checkbox-input">
+              <span class="checkbox-custom"></span>
+              <span class="checkbox-text">
+                <i class="fas fa-crown me-1"></i>
+                Définir comme siège social
+              </span>
+            </label>
+          </div>
+          <div class="form-text text-muted small">
+            Une seule agence par client peut être définie comme siège social
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button type="button" class="btn btn-secondary" (click)="cancelForm()" [disabled]="saving">
+            Annuler
+          </button>
+          <button type="submit" class="btn btn-primary" [disabled]="agenceForm.invalid || saving || loadingClients">
+            <i [ngClass]="{'fa-save': !saving, 'fa-spinner fa-spin': saving}"></i>
+            {{ saving ? 'Enregistrement...' : (isEditing ? 'Mettre à jour' : 'Sauvegarder') }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Formulaire d'importation (Overlay) -->
+  <div class="form-overlay" *ngIf="showImportForm">
+    <div class="form-container import-form-container">
+      <div class="form-header">
+        <h3 class="form-title">
+          <i class="fas fa-file-import me-2"></i>
+          Importer des agences
+        </h3>
+        <button class="btn-close" (click)="cancelImport()">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+
+      <div class="import-content">
+        <!-- Étape 1 : Télécharger le modèle -->
+        <div class="import-step">
+          <h4 class="step-title">
+            <span class="step-number">1</span>
+            Téléchargez le modèle Excel
+          </h4>
+          <p class="step-description">
+            Téléchargez le modèle Excel pré-rempli pour importer vos agences.
+          </p>
+          <div class="template-download-section">
+            <div class="template-info">
+              <i class="fas fa-file-excel template-icon"></i>
+              <div class="template-details">
+                <h5>Modèle d'importation agences</h5>
+                <p>Format Excel (.xlsx) avec colonnes pré-définies</p>
+              </div>
+            </div>
+            <button class="btn btn-download-template" (click)="downloadTemplate()" [disabled]="downloadingTemplate">
+              <i class="fas fa-download me-2"></i>
+              {{ downloadingTemplate ? 'Téléchargement...' : 'Télécharger le modèle' }}
+            </button>
+          </div>
+        </div>
+
+        <!-- Étape 2 : Importer le fichier -->
+        <div class="import-step">
+          <h4 class="step-title">
+            <span class="step-number">2</span>
+            Importez votre fichier Excel
+          </h4>
+          <p class="step-description">
+            Sélectionnez votre fichier Excel rempli avec les données des agences.
+          </p>
+          
+          <!-- Zone de dépôt -->
+          <div class="drop-zone" 
+               [class.drag-over]="isDragOver"
+               (dragover)="onDragOver($event)"
+               (dragleave)="onDragLeave($event)"
+               (drop)="onFileDrop($event)">
+            
+            <div *ngIf="!selectedFile" class="drop-zone-content">
+              <i class="fas fa-cloud-upload-alt drop-zone-icon"></i>
+              <p class="drop-zone-text">
+                Glissez-déposez votre fichier Excel ici<br>
+                ou
+              </p>
+              <label class="btn btn-browse">
+                <i class="fas fa-folder-open me-2"></i>
+                Parcourir les fichiers
+                <input type="file" accept=".xlsx,.xls,.csv" (change)="onFileSelected($event)" hidden>
+              </label>
+              <p class="drop-zone-hint">
+                Formats acceptés: .xlsx, .xls, .csv (max 10MB)
+              </p>
+            </div>
+
+            <div *ngIf="selectedFile" class="file-selected">
+              <div class="file-info">
+                <i class="fas fa-file-excel file-icon"></i>
+                <div class="file-details">
+                  <h5>{{ selectedFile.name }}</h5>
+                  <p>{{ (selectedFile.size / 1024).toFixed(2) }} KB</p>
+                </div>
+              </div>
+              <button class="btn btn-remove" (click)="removeFile()">
+                <i class="fas fa-times"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Étape 3 : Aperçu et validation -->
+        <div class="import-step" *ngIf="importPreview.length > 0">
+          <h4 class="step-title">
+            <span class="step-number">3</span>
+            Aperçu des données
+          </h4>
+          <p class="step-description">
+            Vérifiez les données avant l'importation.
+          </p>
+          
+          <div class="preview-table-container">
+            <div class="preview-table-wrapper">
+              <table class="preview-table">
+                <thead>
+                  <tr>
+                    <th>Nom</th>
+                    <th>Téléphone</th>
+                    <th>Email</th>
+                    <th>Client</th>
+                    <th>Statut</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr *ngFor="let row of importPreview; let i = index">
+                    <td>{{ row.nom }}</td>
+                    <td>{{ row.telephone }}</td>
+                    <td>{{ row.email }}</td>
+                    <td>{{ row.client }}</td>
+                    <td>
+                      <span class="badge" [class]="row.siege === 'Siège' ? 'bg-primary' : 'bg-info'">
+                        {{ row.siege }}
+                      </span>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="preview-summary">
+              <p>{{ importPreview.length }} agences à importer</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Actions d'importation -->
+        <div class="import-actions">
+          <button type="button" class="btn btn-secondary" (click)="cancelImport()" [disabled]="importing">
+            Annuler
+          </button>
+          <button type="button" class="btn btn-primary" 
+                  (click)="processImport()" 
+                  [disabled]="!selectedFile || importing">
+            <i class="fas fa-upload me-2"></i>
+            {{ importing ? 'Importation en cours...' : 'Importer les agences' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

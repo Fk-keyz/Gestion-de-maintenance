@@ -1,0 +1,23 @@
+<p>access-denied works!</p>
+<div class="access-denied-container">
+  <div class="error-card">
+    <div class="error-icon">
+      <i class="fas fa-ban"></i>
+    </div>
+    
+    <h1 class="error-title">Accès Refusé</h1>
+    
+    <p class="error-message">
+      Vous n'avez pas les permissions nécessaires pour accéder à cette page.
+      Votre rôle actuel : <strong>{{ userRole }}</strong>
+    </p>
+    
+    <p class="error-help">
+      Si vous pensez que c'est une erreur, veuillez contacter l'administrateur.
+    </p>
+    
+    <button class="btn btn-primary" (click)="goToDashboard()">
+      <i class="fas fa-home"></i> Retour au Tableau de Bord
+    </button>
+  </div>
+</div>

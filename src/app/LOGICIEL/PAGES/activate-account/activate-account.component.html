@@ -1,0 +1,105 @@
+<div class="activate-container">
+  <!-- Étape 1: Vérification -->
+  <div *ngIf="step === 'verifying'" class="verifying-step">
+    <div class="spinner-container" *ngIf="isLoading">
+      <div class="spinner"></div>
+      <p>{{ message }}</p>
+    </div>
+  </div>
+
+  <!-- Étape 2: Formulaire -->
+  <div *ngIf="step === 'form'" class="form-step">
+    <h2>Activation de compte</h2>
+    <p class="subtitle">Créez votre mot de passe pour activer votre compte</p>
+    
+    <form [formGroup]="form" (ngSubmit)="onSubmit()">
+      <!-- Mot de passe -->
+      <div class="form-group">
+        <label for="password">Nouveau mot de passe</label>
+        <div class="password-input">
+          <input 
+            [type]="showPassword ? 'text' : 'password'" 
+            id="password" 
+            formControlName="password"
+            placeholder="Minimum 8 caractères">
+          <button type="button" (click)="togglePasswordVisibility()" class="toggle-password">
+            {{ showPassword ? '👁️‍🗨️' : '👁️' }}
+          </button>
+        </div>
+        <div *ngIf="form.get('password')?.touched && form.get('password')?.invalid" class="error">
+          <small *ngIf="form.get('password')?.hasError('required')">
+            Le mot de passe est requis
+          </small>
+          <small *ngIf="form.get('password')?.hasError('minlength')">
+            Minimum 8 caractères
+          </small>
+        </div>
+      </div>
+
+      <!-- Confirmation mot de passe -->
+      <div class="form-group">
+        <label for="confirmPassword">Confirmer le mot de passe</label>
+        <div class="password-input">
+          <input 
+            [type]="showConfirmPassword ? 'text' : 'password'" 
+            id="confirmPassword" 
+            formControlName="confirmPassword"
+            placeholder="Répétez votre mot de passe">
+          <button type="button" (click)="toggleConfirmPasswordVisibility()" class="toggle-password">
+            {{ showConfirmPassword ? '👁️‍🗨️' : '👁️' }}
+          </button>
+        </div>
+        <div *ngIf="form.get('confirmPassword')?.touched && form.get('confirmPassword')?.invalid" class="error">
+          <small *ngIf="form.get('confirmPassword')?.hasError('required')">
+            La confirmation est requise
+          </small>
+          <small *ngIf="form.hasError('mismatch') && form.get('confirmPassword')?.touched">
+            Les mots de passe ne correspondent pas
+          </small>
+        </div>
+      </div>
+
+      <!-- Message d'erreur général -->
+      <div *ngIf="errorMessage" class="alert alert-danger">
+        {{ errorMessage }}
+      </div>
+
+      <!-- Bouton de soumission -->
+      <button 
+        type="submit" 
+        [disabled]="isLoading || form.invalid"
+        class="submit-btn">
+        <span *ngIf="!isLoading">Activer le compte</span>
+        <span *ngIf="isLoading">Activation en cours...</span>
+      </button>
+    </form>
+  </div>
+
+  <!-- Étape 3: Succès -->
+  <div *ngIf="step === 'success'" class="success-step">
+    <div class="success-icon">✓</div>
+    <h2>Compte activé !</h2>
+    <p>{{ message }}</p>
+    <p>Redirection vers la page de connexion...</p>
+    <div class="spinner small"></div>
+  </div>
+
+  <!-- Étape 4: Erreur -->
+  <div *ngIf="step === 'error'" class="error-step">
+    <div class="error-icon">✗</div>
+    <h2>Erreur d'activation</h2>
+    <p class="error-message">{{ errorMessage }}</p>
+    
+    <!-- Actions -->
+    <div class="actions">
+      <button (click)="retry()" class="btn-retry">
+        Réessayer
+      </button>
+      <button (click)="goToLogin()" class="btn-login">
+        Aller à la connexion
+      </button>
+    </div>
+    
+    <p class="redirect-info">Redirection automatique dans 10 secondes...</p>
+  </div>
+</div>

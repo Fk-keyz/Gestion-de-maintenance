@@ -1,0 +1,211 @@
+.card {
+  border-radius: 10px;
+  border: none;
+}
+
+.card-header {
+  border-radius: 10px 10px 0 0 !important;
+  padding: 1.25rem 1.5rem;
+  background-color: #26c4ec;
+}
+
+.form-label {
+  font-weight: 500;
+  margin-bottom: 0.5rem;
+}
+
+.input-group .btn-outline-secondary {
+  border-color: #ced4da;
+}
+
+.input-group .btn-outline-secondary:hover {
+  background-color: #e9ecef;
+  border-color: #ced4da;
+}
+
+.invalid-feedback {
+  display: block;
+}
+
+.badge {
+  font-size: 0.7em;
+  padding: 0.35em 0.65em;
+  width: 100%;
+  text-align: center;
+}
+
+.btn-primary {
+  padding: 0.5rem 2rem;
+}
+
+textarea {
+  resize: vertical;
+}
+
+/* Animation pour les messages */
+.alert {
+  animation: fadeIn 0.3s ease-in;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Style pour le modal */
+.modal {
+  background-color: rgba(0, 0, 0, 0.5);
+}
+
+.modal.show {
+  display: block;
+}
+
+.modal-backdrop.show {
+  opacity: 0.5;
+}
+
+.modal-dialog {
+  max-width: 800px;
+}
+
+/* Animation pour le modal */
+.modal.fade .modal-dialog {
+  transform: translate(0, -50px);
+  transition: transform 0.3s ease-out;
+}
+
+.modal.show .modal-dialog {
+  transform: translate(0, 0);
+}
+
+/* Style pour les badges de rôle */
+.badge {
+  font-size: 0.8em;
+  padding: 0.4em 0.8em;
+}
+
+/* Style pour les indicateurs de mot de passe */
+.badge.bg-success {
+  background-color: #28a745 !important;
+}
+
+.badge.bg-secondary {
+  background-color: #6c757d !important;
+}
+
+/* Style pour la table */
+.table-hover tbody tr:hover {
+  background-color: blue;
+}
+
+.table-striped tbody tr:nth-of-type(odd) {
+  background-color: blue;
+}
+
+/* Style pour les boutons d'action */
+.btn-group-sm > .btn {
+  padding: 0.25rem 0.5rem;
+  font-size: 0.875rem;
+}
+
+/* Responsive design */
+@media (max-width: 768px) {
+  .modal-dialog {
+    margin: 0.5rem;
+  }
+  
+  .table-responsive {
+    font-size: 0.9rem;
+  }
+  
+  .btn-group {
+    flex-wrap: wrap;
+  }
+}
+
+/* Style pour les champs obligatoires */
+.text-danger {
+  color: #dc3545 !important;
+}
+
+/* Style pour les messages d'alerte */
+.alert {
+  border-radius: 0.375rem;
+  margin-bottom: 1rem;
+}
+
+/* Animation pour les spinners */
+.fa-spin {
+  animation: fa-spin 2s infinite linear;
+}
+
+@keyframes fa-spin {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+/* Style pour le badge "Vous" */
+.badge.bg-info {
+  background-color: #17a2b8 !important;
+  font-size: 0.7em;
+  padding: 0.2em 0.5em;
+}
+
+
+/* Styles pour la pagination */
+.pagination {
+  margin-bottom: 0;
+}
+
+.pagination .page-link {
+  cursor: pointer;
+  padding: 0.25rem 0.5rem;
+  font-size: 0.875rem;
+}
+
+.pagination .page-item.active .page-link {
+  background-color: #0d6efd;
+  border-color: #0d6efd;
+}
+
+.pagination .page-item.disabled .page-link {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+/* Style pour le sélecteur d'éléments par page */
+.input-group-sm .form-select-sm {
+  cursor: pointer;
+}
+
+/* Animation de transition */
+.table tbody tr {
+  transition: background-color 0.2s ease;
+}
+
+/* Responsive design */
+@media (max-width: 768px) {
+  .d-flex.justify-content-between {
+    flex-direction: column;
+    align-items: stretch !important;
+  }
+  
+  .mb-2.mb-sm-0 {
+    margin-bottom: 0.5rem !important;
+  }
+  
+  .pagination {
+    justify-content: center;
+  }
+}

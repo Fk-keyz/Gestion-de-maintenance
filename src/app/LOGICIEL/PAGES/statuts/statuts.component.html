@@ -1,0 +1,272 @@
+<div class="statuts-container">
+    <!-- Header -->
+    <div class="header-section mb-4">
+        <div class="header-content">
+            <h1 class="page-title mb-2">
+                <i class="fas fa-flag me-2"></i>
+                Gestion des Statuts
+            </h1>
+            <p class="page-subtitle text-muted mb-0">Gérez tous les statuts du système</p>
+        </div>
+        <div class="header-actions">
+            <div class="stat-badge bg-primary text-white">
+                <span class="stat-count">{{ totalElements || 0 }}</span>
+                <span class="stat-label">Statuts</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Barre de recherche -->
+    <div class="search-section mb-4">
+        <div class="search-box position-relative">
+            <i class="fas fa-search search-icon position-absolute"></i>
+            <input type="text" class="search-input form-control ps-5" placeholder="Rechercher un statut par libellé..."
+                [(ngModel)]="searchTerm" (input)="onSearchInput()" [disabled]="loading">
+
+            <div class="search-controls mt-2 d-flex justify-content-between align-items-center">
+                <div class="search-hint text-muted small">
+                    <i class="fas fa-info-circle me-1"></i>
+                    {{ totalElements || 0 }} statut(s) trouvé(s)
+                </div>
+
+                <div>
+                    <button *ngIf="searchTerm" class="btn btn-sm btn-outline-secondary" (click)="clearSearch()"
+                        [disabled]="loading">
+                        <i class="fas fa-times me-1"></i> Effacer
+                    </button>
+
+                    <button class="btn btn-sm btn-outline-primary ms-2" (click)="refreshList()" [disabled]="loading">
+                        <i class="fas fa-sync-alt" [class.fa-spin]="loading"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Contenu principal -->
+    <div class="main-content row g-4">
+        <!-- Colonne gauche : Tableau des statuts -->
+        <div class="left-column col-lg-8">
+            <div class="card table-card h-100">
+                <div class="card-header d-flex justify-content-between align-items-center bg-light">
+                    <h3 class="card-title mb-0">
+                        <i class="fas fa-list me-2"></i>
+                        Liste des Statuts
+                    </h3>
+
+                    <button class="btn btn-outline-danger ms-3" (click)="imprimerTousStatuts()"
+                        [disabled]="statutsList.length === 0 || loading" title="Imprimer tous les statuts">
+                        <i class="fas fa-print me-2"></i>
+                        Imprimer la liste
+                    </button>
+                    
+                </div>
+
+                <div class="card-body p-0">
+                    <!-- État de chargement -->
+                    <div *ngIf="loading" class="loading-state text-center py-5">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="visually-hidden">Chargement...</span>
+                        </div>
+                        <p class="mt-2 text-muted">Chargement des statuts...</p>
+                    </div>
+
+                    <!-- Tableau ou message vide -->
+                    <div *ngIf="!loading" class="h-100 d-flex flex-column">
+                        <!-- Aucun statut -->
+                        <div *ngIf="statutsList.length === 0" class="no-data text-center py-5 px-3">
+                            <div class="empty-state">
+                                <i class="fas fa-flag fa-4x text-muted mb-3"></i>
+                                <h4 class="mb-3">{{ searchTerm ? 'Aucun statut trouvé' : 'Aucun statut enregistré' }}
+                                </h4>
+                                <p class="text-muted mb-4">
+                                    {{ searchTerm ?
+                                    'Aucun statut ne correspond à votre recherche "' + searchTerm + '"' :
+                                    'Commencez par ajouter votre premier statut'
+                                    }}
+                                </p>
+                                <button class="btn btn-outline-primary mt-2" (click)="clearSearch()" *ngIf="searchTerm"
+                                    [disabled]="loading">
+                                    <i class="fas fa-times me-2"></i>
+                                    Effacer la recherche
+                                </button>
+
+                            </div>
+                        </div>
+
+                        <!-- Statuts trouvés -->
+                        <div *ngIf="statutsList.length > 0" class="h-100 d-flex flex-column">
+                            <div class="table-responsive flex-grow-1">
+                                <table class="table table-hover mb-0">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th scope="col" class="w-40">Libellé</th>
+                                            <th scope="col" class="w-15 text-end">Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr *ngFor="let statut of paginatedStatuts">
+                                            <td class="statut-libelle align-middle">
+                                                <div class="d-flex align-items-center">
+                                                    <div
+                                                        class="statut-icon bg-primary bg-opacity-10 rounded-circle p-2 me-3">
+                                                        <i class="fas fa-flag text-primary"></i>
+                                                    </div>
+                                                    <div>
+                                                        <strong class="d-block">{{ statut.libelle || 'Non spécifié'
+                                                            }}</strong>
+
+                                                    </div>
+                                                </div>
+                                            </td>
+
+
+
+
+
+                                            <td class="text-end align-middle">
+                                                <div class="action-buttons">
+                                                    <button class="btn btn-sm btn-outline-primary me-1"
+                                                        (click)="editStatut(statut)" title="Modifier"
+                                                        [disabled]="saving">
+                                                        <i class="fas fa-edit"></i>
+                                                    </button>
+                                                    <button class="btn btn-sm btn-outline-danger"
+                                                        (click)="deleteStatut(statut.publicId, statut.libelle)"
+                                                        title="Supprimer" [disabled]="saving">
+                                                        <i class="fas fa-trash"></i>
+                                                    </button>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            <!-- Pagination -->
+                            <div class="pagination-section border-top p-3">
+                                <div class="row align-items-center">
+                                    <div class="col-md-4">
+                                        <div class="pagination-info text-muted small">
+                                            <i class="fas fa-info-circle me-1"></i>
+                                            Affichage de {{ startIndex }} à {{ endIndex }} sur {{ totalElements }}
+                                            statuts
+                                        </div>
+                                    </div>
+                                    <div class="col-md-8">
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <nav aria-label="Navigation des statuts">
+                                                <ul class="pagination mb-0">
+                                                    <li class="page-item" [class.disabled]="currentPage === 0">
+                                                        <button class="page-link" (click)="previousPage()"
+                                                            [disabled]="currentPage === 0 || loading"
+                                                            title="Page précédente">
+                                                            <i class="fas fa-chevron-left"></i>
+                                                        </button>
+                                                    </li>
+
+                                                    <!-- Pages -->
+                                                    <li *ngFor="let page of getPages()" class="page-item"
+                                                        [class.active]="page === (currentPage + 1)"
+                                                        [class.disabled]="page === '...'">
+                                                        <button class="page-link"
+                                                            (click)="page !== '...' ? goToPage(page) : null"
+                                                            [disabled]="page === '...' || loading">
+                                                            {{ page }}
+                                                        </button>
+                                                    </li>
+
+                                                    <li class="page-item"
+                                                        [class.disabled]="currentPage === totalPages - 1">
+                                                        <button class="page-link" (click)="nextPage()"
+                                                            [disabled]="currentPage === totalPages - 1 || loading"
+                                                            title="Page suivante">
+                                                            <i class="fas fa-chevron-right"></i>
+                                                        </button>
+                                                    </li>
+                                                </ul>
+                                            </nav>
+
+                                            <div class="page-size-selector ms-3">
+                                                <label class="form-label me-2 mb-0 small">Afficher :</label>
+                                                <select class="form-select form-select-sm" [(ngModel)]="pageSize"
+                                                    (change)="onPageSizeChange()" [disabled]="loading"
+                                                    style="width: 70px;">
+                                                    <option value="5">5</option>
+                                                    <option value="10">10</option>
+                                                    <option value="20">20</option>
+                                                    <option value="50">50</option>
+                                                </select>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Colonne droite : Formulaire -->
+        <div class="right-column col-lg-4">
+            <div class="card form-card h-100">
+                <div class="card-header bg-light">
+                    <h3 class="card-title mb-0">
+                        <i class="fas" [class.fa-edit]="isEditing" [class.fa-plus]="!isEditing" class="me-2"></i>
+                        {{ isEditing ? 'Modifier le statut' : 'Ajouter un statut' }}
+                    </h3>
+                </div>
+
+                <div class="card-body">
+                    <form [formGroup]="statutForm" (ngSubmit)="saveStatut()" class="statut-form">
+                        <!-- Libellé -->
+                        <div class="mb-3">
+                            <label for="libelle" class="form-label fw-medium">
+                                <i class="fas fa-signature me-1"></i>
+                                Libellé du statut <span class="text-danger">*</span>
+                            </label>
+                            <input type="text" id="libelle" formControlName="libelle" class="form-control"
+                                placeholder="Ex: En cours, Terminé, Annulé, En attente..."
+                                [class.is-invalid]="f['libelle'].invalid && (f['libelle'].dirty || f['libelle'].touched)"
+                                [disabled]="saving">
+
+                            <div *ngIf="f['libelle'].invalid && (f['libelle'].dirty || f['libelle'].touched)"
+                                class="invalid-feedback">
+                                <div *ngIf="f['libelle'].errors?.['required']">
+                                    <i class="fas fa-exclamation-circle me-1"></i> Le libellé est requis
+                                </div>
+                                <div *ngIf="f['libelle'].errors?.['minlength']">
+                                    <i class="fas fa-exclamation-circle me-1"></i> Minimum 3 caractères
+                                </div>
+                                <div *ngIf="f['libelle'].errors?.['maxlength']">
+                                    <i class="fas fa-exclamation-circle me-1"></i> Maximum 300 caractères
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Statut -->
+
+
+                        <!-- Actions du formulaire -->
+                        <div class="form-actions mt-4 pt-3 border-top">
+                            <div class="d-flex justify-content-between">
+                                <button type="button" class="btn btn-outline-secondary" (click)="cancelForm()"
+                                    [disabled]="saving" *ngIf="isEditing">
+                                    <i class="fas fa-times me-1"></i> Annuler
+                                </button>
+
+                                <button type="submit" class="btn" [class.btn-success]="!isEditing"
+                                    [class.btn-warning]="isEditing" [disabled]="statutForm.invalid || saving">
+                                    <span *ngIf="saving" class="spinner-border spinner-border-sm me-1"></span>
+
+                                    {{ saving ? 'Enregistrement...' : (isEditing ? 'Mettre à jour' : 'Ajouter') }}
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,220 @@
+<div class="solutions-container">
+  <!-- Messages -->
+  
+
+
+
+  <!-- Header -->
+  <div class="header-section">
+    <div class="header-content">
+      <h1 class="page-title">
+        <i class="fas fa-cogs me-2"></i>
+        Gestion des Solutions
+      </h1>
+      <p class="page-subtitle">Gérez toutes les solutions de votre entreprise</p>
+    </div>
+    <div class="header-actions">
+      <div class="stat-badge">
+        <span class="stat-count">{{ totalElements }}</span>
+        <span class="stat-label">Solutions</span>
+      </div>
+      <button class="btn btn-outline-danger ms-3" (click)="imprimerToutesSolutions()"
+        [disabled]="solutions.length === 0 || loading" title="Imprimer toutes les solutions">
+        <i class="fas fa-print me-2"></i>
+        Imprimer la liste
+      </button>
+
+    </div>
+  </div>
+
+  <!-- Barre de recherche -->
+  <div class="search-section">
+    <div class="search-box">
+      <i class="fas fa-search search-icon"></i>
+      <input type="text" class="search-input" placeholder="Rechercher une solution par nom..." [(ngModel)]="searchTerm"
+        (input)="onSearchInput()">
+      <button *ngIf="searchTerm" class="btn btn-sm btn-outline-secondary ms-2" (click)="clearSearch()"
+        [disabled]="loading">
+        <i class="fas fa-times"></i>
+      </button>
+      <div class="search-hint">
+        {{ totalElements }} solution(s) trouvée(s)
+      </div>
+    </div>
+  </div>
+
+  <!-- Contenu principal en 2 colonnes -->
+  <div class="main-content">
+    <!-- Colonne gauche : Tableau des solutions -->
+    <div class="left-column">
+      <div class="card table-card">
+        <div class="card-header">
+          <h3 class="card-title">
+            <i class="fas fa-list me-2"></i>
+            Liste des Solutions
+          </h3>
+          <button class="btn btn-sm btn-outline-primary" (click)="refreshList()" [disabled]="loading">
+            <i class="fas fa-sync-alt" [class.fa-spin]="loading"></i>
+          </button>
+        </div>
+
+        <div class="card-body">
+          <!-- État de chargement -->
+          <div *ngIf="loading && solutions.length === 0" class="loading-state">
+            <div class="spinner-border text-primary" role="status">
+              <span class="visually-hidden">Chargement...</span>
+            </div>
+            <p>Chargement des solutions...</p>
+          </div>
+
+          <!-- Tableau -->
+          <div *ngIf="!loading" class="table-responsive">
+            <table class="table table-hover" *ngIf="solutions.length > 0">
+              <thead>
+                <tr>
+                  <th>Nom</th>
+                  <th class="text-end">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let solution of solutions">
+                  <td class="solution-name">
+                    <div class="d-flex align-items-center">
+                      <div class="solution-icon me-3">
+                        <i class="fas fa-cog text-primary"></i>
+                      </div>
+                      <div>
+                        <strong>{{ solution.nom }}</strong>
+                        <div class="text-muted small">
+
+
+                        </div>
+                      </div>
+                    </div>
+                  </td>
+                  <td class="text-end">
+                    <div class="action-buttons">
+                      <button class="btn btn-sm btn-outline-primary me-1" (click)="editSolution(solution)"
+                        title="Modifier" [disabled]="saving">
+                        <i class="fas fa-edit"></i>
+                      </button>
+                      <button class="btn btn-sm btn-outline-danger"
+                        (click)="deleteSolution(solution.publicId, solution.nom)" title="Supprimer" [disabled]="saving">
+                        <i class="fas fa-trash"></i>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+
+            <!-- Pagination -->
+            <div *ngIf="!loading && totalElements > 0" class="pagination-section">
+              <div class="pagination-info">
+                Affichage de {{ startIndex }} à {{ endIndex }} sur {{ totalElements }} solutions
+              </div>
+              <nav aria-label="Navigation des solutions">
+                <ul class="pagination justify-content-center">
+                  <li class="page-item" [class.disabled]="currentPage === 0">
+                    <button class="page-link" (click)="previousPage()" [disabled]="currentPage === 0">
+                      <i class="fas fa-chevron-left"></i>
+                    </button>
+                  </li>
+
+                  <!-- Pages -->
+                  <li *ngFor="let page of getPages()" class="page-item" [class.active]="page === (currentPage + 1)"
+                    [class.disabled]="page === '...'">
+                    <button *ngIf="page !== '...'" class="page-link" (click)="goToPage(page)">
+                      {{ page }}
+                    </button>
+                    <span *ngIf="page === '...'" class="page-link">...</span>
+                  </li>
+
+                  <li class="page-item" [class.disabled]="currentPage === totalPages - 1">
+                    <button class="page-link" (click)="nextPage()" [disabled]="currentPage === totalPages - 1">
+                      <i class="fas fa-chevron-right"></i>
+                    </button>
+                  </li>
+                </ul>
+              </nav>
+              <div class="page-size-selector">
+                <label class="form-label me-2">Afficher :</label>
+                <select class="form-select form-select-sm" [(ngModel)]="pageSize" (change)="onPageSizeChange()"
+                  [disabled]="loading" style="width: auto;">
+                  <option *ngFor="let size of pageSizeOptions" [value]="size">
+                    {{ size }}
+                  </option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Aucune solution -->
+            <div *ngIf="!loading && solutions.length === 0" class="no-data text-center py-5">
+              <div class="empty-state">
+                <i class="fas fa-cogs fa-4x text-muted mb-3"></i>
+                <h4>{{ searchTerm ? 'Aucune solution trouvée' : 'Aucune solution enregistrée' }}</h4>
+                <p class="text-muted">
+                  {{ searchTerm ?
+                  'Aucune solution ne correspond à votre recherche "' + searchTerm + '"' :
+                  'Commencez par ajouter votre première solution'
+                  }}
+                </p>
+                <button class="btn btn-outline-primary mt-3" (click)="clearSearch()" *ngIf="searchTerm">
+                  <i class="fas fa-times me-2"></i>
+                  Effacer la recherche
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Colonne droite : Formulaire -->
+    <div class="right-column">
+      <div class="card form-card">
+        <div class="card-header">
+          <h3 class="card-title">
+            <i class="fas" [ngClass]="{'fa-edit': isEditing, 'fa-plus': !isEditing}"></i>
+            {{ isEditing ? 'Modifier la solution' : 'Ajouter une solution' }}
+          </h3>
+        </div>
+
+        <div class="card-body">
+          <form [formGroup]="solutionForm" (ngSubmit)="saveSolution()" class="solution-form">
+            <div class="mb-3">
+              <label for="nom" class="form-label">
+                Nom de la solution <span class="text-danger">*</span>
+              </label>
+              <input type="text" id="nom" formControlName="nom" class="form-control"
+                placeholder="Ex: Solution ERP, Solution CRM, Solution Gestion..."
+                [class.is-invalid]="f['nom'].invalid && (f['nom'].dirty || f['nom'].touched)">
+              <div *ngIf="f['nom'].invalid && (f['nom'].dirty || f['nom'].touched)" class="invalid-feedback">
+                <div *ngIf="f['nom'].errors?.['required']">Le nom est requis</div>
+                <div *ngIf="f['nom'].errors?.['minlength']">Minimum 2 caractères</div>
+                <div *ngIf="f['nom'].errors?.['maxlength']">Maximum 300 caractères</div>
+              </div>
+              <div class="form-text">
+                Le nom doit être unique et descriptif pour votre solution.
+              </div>
+            </div>
+
+            <div class="form-actions mt-4">
+              <button type="button" class="btn btn-outline-secondary me-2" (click)="cancelForm()" [disabled]="saving">
+                <i class="fas fa-times me-1"></i>
+                {{ isEditing ? 'Annuler' : 'Effacer' }}
+              </button>
+              <button type="submit" class="btn btn-primary" [disabled]="solutionForm.invalid || saving">
+                <span *ngIf="saving" class="spinner-border spinner-border-sm me-1"></span>
+                <i *ngIf="!saving" [ngClass]="{'fa-save': isEditing, 'fa-check': !isEditing}"></i>
+                {{ saving ? 'Enregistrement...' : (isEditing ? 'Mettre à jour' : 'Ajouter') }}
+              </button>
+            </div>
+          </form>
+
+
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

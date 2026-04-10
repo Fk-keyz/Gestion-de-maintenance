@@ -1,0 +1,561 @@
+<div class="dashboard-container">
+  <!-- Header / Navbar Blanche -->
+  <nav class="navbar navbar-expand-lg navbar-light bg-white fixed-top shadow-sm">
+    <div class="container-fluid px-4">
+      <!-- Toggle Sidebar Button -->
+      <button class="btn sidebar-toggle" type="button" (click)="toggleSidebar()">
+        <i class="fas fa-bars text-dark"></i>
+      </button>
+
+      <!-- Logo/Brand -->
+      <a class="navbar-brand ms-3 fw-bold text-dark">
+        <div class="logo-container">
+          <i class="fas fa-building text-primary me-2 fs-4"></i>
+          <span class="brand-text text-primary">Plateforme de Suivi de Maintenance</span>
+        </div>
+      </a>
+
+      <!-- User Menu -->
+      <div class="ms-auto d-flex align-items-center">
+        <!-- Notifications -->
+        <div class="dropdown notifications-dropdown me-3" [class.show]="isNotificationsMenuOpen">
+          <!-- Bouton de notification avec badge
+          <button class="btn btn-icon position-relative" (click)="toggleNotificationsMenu($event)">
+            <span *ngIf="unreadNotifications > 0" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">
+              {{ unreadNotifications }}
+              <span class="visually-hidden">notifications non lues</span>
+            </span>
+          </button>
+           -->
+
+          <div class="dropdown-menu dropdown-menu-end shadow border-0 rounded-3 mt-2 p-0"
+            *ngIf="isNotificationsMenuOpen" style="width: 320px;">
+            <div class="dropdown-header bg-light p-3 border-bottom">
+              <h6 class="mb-0 fw-bold">Notifications</h6>
+              <a href="javascript:void(0)" class="text-primary small" (click)="markAllNotificationsAsRead()">Tout
+                marquer comme lu</a>
+            </div>
+            <div class="dropdown-body p-0" style="max-height: 300px; overflow-y: auto;">
+              <div *ngFor="let notification of notifications" class="notification-item p-3 border-bottom"
+                [class.bg-light]="!notification.read" (click)="onNotificationClick(notification.id)">
+                <div class="d-flex">
+                  <div class="flex-shrink-0">
+                    <div
+                      class="avatar avatar-sm rounded-circle d-flex align-items-center justify-content-center bg-light">
+                      <i class="fas {{ notification.icon }} text-{{ notification.color }}"></i>
+                    </div>
+                  </div>
+                  <div class="flex-grow-1 ms-3">
+                    <h6 class="mb-1 fw-medium">{{ notification.title }}</h6>
+                    <p class="mb-1 small text-muted">{{ notification.message }}</p>
+                    <small class="text-muted"><i class="far fa-clock me-1"></i>{{ notification.time }}</small>
+                  </div>
+                  <div *ngIf="!notification.read" class="flex-shrink-0">
+                    <span class="badge bg-primary rounded-pill">Nouveau</span>
+                  </div>
+                </div>
+              </div>
+              <div *ngIf="notifications.length === 0" class="text-center p-4">
+                <i class="fas fa-bell-slash fs-1 text-muted mb-3"></i>
+                <p class="text-muted mb-0">Aucune notification</p>
+              </div>
+            </div>
+            <div class="dropdown-footer p-3 border-top bg-light">
+              <a routerLink="/accueil/notification" class="text-center d-block text-primary">
+                Voir toutes les notifications
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <!-- Profil utilisateur -->
+        <div class="dropdown" [class.show]="isProfileMenuOpen">
+          <button class="btn btn-profile d-flex align-items-center" (click)="toggleProfileMenu($event)"
+            id="profileDropdown" aria-expanded="isProfileMenuOpen">
+            <div
+              class="avatar avatar-sm bg-{{ getUserAvatar() }} me-2 d-flex align-items-center justify-content-center rounded-circle"
+              style="width: 36px; height: 36px;">
+              {{ getUserDisplayName().charAt(0).toUpperCase() }}
+            </div>
+
+            <div class="user-info d-none d-md-block text-start">
+              <div class="user-name fw-medium small">{{ getUserDisplayName() }}</div>
+              <div class="user-role text-muted x-small">{{ getUserRoleDisplay() }}</div>
+            </div>
+            <i class="fas fa-chevron-down ms-2 text-muted small"></i>
+          </button>
+
+          <div class="dropdown-menu dropdown-menu-end shadow border-0 rounded-3 mt-2 p-2"
+            [class.show]="isProfileMenuOpen" aria-labelledby="profileDropdown">
+            <div class="dropdown-header p-3">
+              <div class="d-flex align-items-center">
+                <div
+                  class="avatar avatar-md bg-{{ getUserAvatar() }} me-3 d-flex align-items-center justify-content-center  rounded-circle"
+                  style="width: 36px; height: 36px;">
+
+                  {{ getUserDisplayName().charAt(0).toUpperCase() }}
+                </div>
+                <div>
+                  <h6 class="mb-0 fw-bold">{{ getUserDisplayName() }}</h6>
+                  <p class="mb-0 text-muted small">{{ getUserRoleDisplay() }}</p>
+                  <p class="mb-0 text-muted small">{{ userEmail }}</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="dropdown-divider"></div>
+
+            <a class="dropdown-item d-flex align-items-center py-2 px-3" [routerLink]="['/accueil/profile']"
+              routerLinkActive="active">
+              <i class="fas fa-user me-3 text-primary"></i>
+
+              <span>Mon Profil</span>
+            </a>
+
+            <a class="dropdown-item d-flex align-items-center py-2 px-3" href="javascript:void(0)"
+              (click)="goToSettings(); isProfileMenuOpen = false;">
+              <i class="fas fa-cog me-3 text-primary"></i>
+              <span>Paramètres</span>
+            </a>
+
+            <div class="dropdown-divider"></div>
+
+            <a class="dropdown-item d-flex align-items-center py-2 px-3 text-danger" href="javascript:void(0)"
+              (click)="logout(); isProfileMenuOpen = false;">
+              <i class="fas fa-sign-out-alt me-3"></i>
+              <span>Déconnexion</span>
+            </a>
+
+            <div class="dropdown-divider"></div>
+
+
+          </div>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Sidebar Blanc -->
+  <div class="sidebar bg-white shadow" id="sidebar" [class.collapsed]="isSidebarCollapsed">
+    <br>
+    <br>
+
+    <nav class="sidebar-nav p-3">
+      <ul class="nav flex-column">
+        <!-- Tableau de Bord -->
+        <li class="nav-item mb-2" *ngIf="canAccessMenu('dashboard')">
+          <a class="nav-link d-flex align-items-center rounded-3" [routerLink]="['/accueil/dashboard']"
+            routerLinkActive="active" [routerLinkActiveOptions]="{exact: true}">
+            <div class="nav-icon">
+              <i class="fas fa-tachometer-alt"></i>
+            </div>
+            <span class="nav-text" *ngIf="!isSidebarCollapsed">Tableau de Bord</span>
+            <span class="nav-badge active-badge"></span>
+          </a>
+        </li>
+
+
+
+        <!-- Paramétrage (Menu déroulant) -->
+        <li class="nav-item mb-2 dropdown-container" *ngIf="canAccessMenu('parametrage')">
+          <div class="dropdown" [class.show]="isDropdownOpen.parametrage">
+            <a class="nav-link d-flex align-items-center rounded-3" href="javascript:void(0)"
+              (click)="toggleDropdown('parametrage', $event)">
+              <div class="nav-icon">
+                <i class="fas fa-cogs"></i>
+              </div>
+              <span class="nav-text flex-grow-1" *ngIf="!isSidebarCollapsed">Paramétrage</span>
+              <i class="fas fa-chevron-down dropdown-arrow ms-1" *ngIf="!isSidebarCollapsed"
+                [class.rotated]="isDropdownOpen.parametrage"></i>
+            </a>
+
+            <!-- Sous-menu qui s'ouvre VERS LE BAS -->
+            <div class="submenu-container" *ngIf="isDropdownOpen.parametrage && !isSidebarCollapsed">
+              <ul class="submenu list-unstyled m-0">
+                <li *ngIf="canAccessMenu('parametrage')">
+                  <a class="submenu-item d-flex align-items-center py-2 px-3" routerLink="/accueil/solution"
+                    (click)="onDropdownLinkClick()">
+                    <i class="fas fa-box me-3 text-primary"></i>
+                    <span>Produits/Services</span>
+                  </a>
+                </li>
+
+                <li *ngIf="canAccessMenu('pays')">
+                  <a class="submenu-item d-flex align-items-center py-2 px-3" routerLink="/accueil/pays"
+                    (click)="onDropdownLinkClick()">
+                    <i class="fas fa-globe me-3 text-primary"></i>
+                    <span>Pays</span>
+                  </a>
+                </li>
+
+
+                <li *ngIf="canAccessMenu('ville')">
+                  <a class="submenu-item d-flex align-items-center py-2 px-3" routerLink="/accueil/ville"
+                    (click)="onDropdownLinkClick()">
+                    <i class="fas fa-globe me-3 text-primary"></i>
+                    <span>Villes</span>
+                  </a>
+                </li>
+
+                <li *ngIf="canAccessMenu('categories')">
+                  <a class="submenu-item d-flex align-items-center py-2 px-3" routerLink="/accueil/categorie"
+                    (click)="onDropdownLinkClick()">
+                    <i class="fas fa-clipboard-list me-3 text-primary"></i>
+                    <span>Categories</span>
+                  </a>
+                </li>
+
+                <li *ngIf="canAccessMenu('types')">
+                  <a class="submenu-item d-flex align-items-center py-2 px-3" routerLink="/accueil/type"
+                    (click)="onDropdownLinkClick()">
+                    <i class="fas fa-clipboard-list me-3 text-primary"></i>
+                    <span>Types d'activite</span>
+                  </a>
+                </li>
+
+
+
+                <li *ngIf="canAccessMenu('statuts')">
+                  <a class="submenu-item d-flex align-items-center py-2 px-3" routerLink="/accueil/statut"
+                    (click)="onDropdownLinkClick()">
+                    <i class="fas fa-clipboard-list me-3 text-primary"></i>
+                    <span>Statuts</span>
+                  </a>
+                </li>
+
+                <li *ngIf="canAccessMenu('acteurs')">
+                  <a class="submenu-item d-flex align-items-center py-2 px-3" routerLink="/accueil/acteur"
+                    (click)="onDropdownLinkClick()">
+                    <i class="fas fa-clipboard-list me-3 text-primary"></i>
+                    <span>Acteurs</span>
+                  </a>
+                </li>
+
+
+                <li *ngIf="canAccessMenu('typeRapports')">
+                  <a class="submenu-item d-flex align-items-center py-2 px-3" routerLink="/accueil/typeRapport"
+                    (click)="onDropdownLinkClick()">
+                    <i class="fas fa-clipboard-list me-3 text-primary"></i>
+                    <span>Types de fichier joint</span>
+                  </a>
+                </li>
+
+              </ul>
+            </div>
+          </div>
+        </li>
+
+        <!-- Gestion Organisationnelle -->
+        <li class="nav-item mb-2" *ngIf="canAccessMenu('filiales')">
+          <a class="nav-link d-flex align-items-center rounded-3" [routerLink]="['/accueil/filial']"
+            routerLinkActive="active">
+            <div class="nav-icon">
+              <i class="fas fa-sitemap"></i>
+            </div>
+            <span class="nav-text" *ngIf="!isSidebarCollapsed">Filiales</span>
+          </a>
+        </li>
+
+        <li class="nav-item mb-2" *ngIf="canAccessMenu('sfd')">
+          <a class="nav-link d-flex align-items-center rounded-3" [routerLink]="['/accueil/client']"
+            routerLinkActive="active">
+            <div class="nav-icon">
+              <i class="fas fa-university"></i>
+            </div>
+            <span class="nav-text" *ngIf="!isSidebarCollapsed"> SFD/IMF</span>
+          </a>
+        </li>
+        <!-- Agences 
+        <li class="nav-item mb-2" *ngIf="canAccessMenu('agences')">
+          <a class="nav-link d-flex align-items-center rounded-3" 
+             [routerLink]="['/accueil/agence']" 
+             routerLinkActive="active">
+            <div class="nav-icon">
+              <i class="fas fa-building"></i>
+            </div>
+            <span class="nav-text" *ngIf="!isSidebarCollapsed">Agences</span>
+          </a>
+        </li>
+-->
+        <!-- Activités -->
+        <!-- Dropdown Gestion de Planification -->
+        <li class="nav-item mb-2" *ngIf="canAccessMenu('planification')">
+          <a class="nav-link d-flex align-items-center rounded-3" href="#" (click)="togglePlanificationDropdown($event)"
+            [class.active]="isPlanificationDropdownOpen">
+            <div class="nav-icon">
+              <i class="fas fa-calendar-check"></i>
+            </div>
+            <span class="nav-text" *ngIf="!isSidebarCollapsed">Gestion de Planification</span>
+            <span class="dropdown-arrow ms-auto" *ngIf="!isSidebarCollapsed">
+              <i class="fas" [ngClass]="isPlanificationDropdownOpen ? 'fa-chevron-down' : 'fa-chevron-right'"></i>
+            </span>
+          </a>
+
+          <!-- Sous-menu Gestion de Planification -->
+          <ul class="nav flex-column ms-3 mt-1" *ngIf="isPlanificationDropdownOpen && !isSidebarCollapsed">
+            <!-- Planifications -->
+            <li class="nav-item mb-1" *ngIf="canAccessMenu('planning')">
+              <a class="nav-link d-flex align-items-center rounded-3 py-1" [routerLink]="['/accueil/planification']"
+                routerLinkActive="active" [routerLinkActiveOptions]="{exact: true}">
+                <div class="nav-icon small">
+                  <i class="fas fa-calendar-alt"></i>
+                </div>
+                <span class="nav-text">Planifications</span>
+              </a>
+            </li>
+
+            <!-- Réalisations -->
+            <li class="nav-item mb-1" *ngIf="canAccessMenu('Realisations')">
+              <a class="nav-link d-flex align-items-center rounded-3 py-1" [routerLink]="['/accueil/realisation']"
+                routerLinkActive="active" [routerLinkActiveOptions]="{exact: true}">
+                <div class="nav-icon small">
+                  <i class="fas fa-trophy"></i>
+                </div>
+                <span class="nav-text">Realisations</span>
+              </a>
+            </li>
+
+            <!-- Planifications Supprimées -->
+            <li class="nav-item mb-1" *ngIf="canAccessMenu('annulers')">
+              <a class="nav-link d-flex align-items-center rounded-3 py-1" [routerLink]="['/accueil/annuler']"
+                routerLinkActive="active" [routerLinkActiveOptions]="{exact: true}">
+                <div class="nav-icon small">
+                  <i class="fas fa-trash"></i>
+                </div>
+                <span class="nav-text">Planifications Supprimées</span>
+              </a>
+            </li>
+          </ul>
+        </li>
+
+        <!-- Version sidebar réduite - montrer seulement les icônes -->
+        <li class="nav-item mb-2" *ngIf="isSidebarCollapsed && canAccessMenu('planification')">
+          <a class="nav-link d-flex align-items-center rounded-3 justify-content-center" href="#"
+            (click)="togglePlanificationDropdown($event)" [class.active]="isPlanificationDropdownOpen"
+            title="Gestion de Planification">
+            <div class="nav-icon">
+              <i class="fas fa-calendar-check"></i>
+            </div>
+          </a>
+
+          <!-- Tooltip pour la version réduite -->
+          <div class="sidebar-tooltip" *ngIf="isPlanificationDropdownOpen && isSidebarCollapsed">
+            <div class="tooltip-content">
+              <a [routerLink]="['/accueil/planification']" routerLinkActive="active"
+                (click)="isPlanificationDropdownOpen = false">
+                <i class="fas fa-calendar-alt me-2"></i> Planifications
+              </a>
+              <a [routerLink]="['/accueil/realisation']" routerLinkActive="active"
+                (click)="isPlanificationDropdownOpen = false">
+                <i class="fas fa-trophy me-2"></i> Réalisations
+              </a>
+              <a [routerLink]="['/accueil/annuler']" routerLinkActive="active"
+                (click)="isPlanificationDropdownOpen = false">
+                <i class="fas fa-trash me-2"></i> Planifications Supprimées
+              </a>
+            </div>
+          </div>
+        </li>
+
+        <!-- Rapports -->
+        <li class="nav-item mb-2" *ngIf="canAccessMenu('rapports')">
+          <a class="nav-link d-flex align-items-center rounded-3" [routerLink]="['/accueil/rapport']"
+            routerLinkActive="active">
+            <div class="nav-icon">
+              <i class="fas fa-chart-bar"></i>
+            </div>
+            <span class="nav-text" *ngIf="!isSidebarCollapsed">Rapports</span>
+          </a>
+        </li>
+
+
+
+        <!-- Besoins 
+        <li class="nav-item mb-2" *ngIf="canAccessMenu('besoins')">
+          <a class="nav-link d-flex align-items-center rounded-3" 
+             [routerLink]="['/accueil/besoin']" 
+             routerLinkActive="active">
+            <div class="nav-icon">
+              <i class="fas fa-chart-bar"></i>
+            </div>
+            <span class="nav-text" *ngIf="!isSidebarCollapsed">Besoins</span>
+          </a>
+        </li>
+          -->
+
+
+        <!--Gestion des besoins-->
+
+
+        <!-- Dropdown Gestion des Besoin -->
+        <li class="nav-item mb-2" *ngIf="canAccessMenu('besoin')">
+          <a class="nav-link d-flex align-items-center rounded-3" href="#" (click)="toggleBesoinDropdown($event)"
+            [class.active]="isBesoinDropdownOpen">
+            <div class="nav-icon">
+              <i class="fas fa-exclamation-triangle"></i>
+            </div>
+            <span class="nav-text" *ngIf="!isSidebarCollapsed">Gestion des Besoin</span>
+            <span class="dropdown-arrow ms-auto" *ngIf="!isSidebarCollapsed">
+              <i class="fas" [ngClass]="isBesoinDropdownOpen ? 'fa-chevron-down' : 'fa-chevron-right'"></i>
+            </span>
+          </a>
+
+          <!-- Sous-menu Gestion des Besoin -->
+          <ul class="nav flex-column ms-3 mt-1" *ngIf="isBesoinDropdownOpen && !isSidebarCollapsed">
+            <!-- Ajout de Besoins -->
+            <li class="nav-item mb-1" *ngIf="canAccessMenu('urgence')">
+              <a class="nav-link d-flex align-items-center rounded-3 py-1" [routerLink]="['/accueil/Besoins']"
+                routerLinkActive="active" [routerLinkActiveOptions]="{exact: true}">
+                <div class="nav-icon small">
+                  <i class="fas fa-clipboard-list"></i>
+                </div>
+                <span class="nav-text">Ajout de Besoins</span>
+              </a>
+            </li>
+
+            <!-- Tableau de Bord Urgence -->
+            <li class="nav-item mb-1" *ngIf="canAccessMenu('adurgence')">
+              <a class="nav-link d-flex align-items-center rounded-3 py-1" [routerLink]="['/accueil/adurgence']"
+                routerLinkActive="active" [routerLinkActiveOptions]="{exact: true}">
+                <div class="nav-icon small">
+                  <i class="fas fa-circle-exclamation"></i>
+                </div>
+                <span class="nav-text">Tableau de Bord</span>
+              </a>
+            </li>
+          </ul>
+        </li>
+
+        <!-- Version sidebar réduite - montrer seulement les icônes -->
+        <li class="nav-item mb-2" *ngIf="isSidebarCollapsed && canAccessMenu('besoin')">
+          <a class="nav-link d-flex align-items-center rounded-3 justify-content-center" href="#"
+            (click)="toggleBesoinDropdown($event)" [class.active]="isBesoinDropdownOpen" title="Gestion des Besoin">
+            <div class="nav-icon">
+              <i class="fas fa-exclamation-triangle"></i>
+            </div>
+          </a>
+
+          <!-- Tooltip ou menu contextuel pour la version réduite -->
+          <div class="sidebar-tooltip" *ngIf="isBesoinDropdownOpen && isSidebarCollapsed">
+            <div class="tooltip-content">
+              <a [routerLink]="['/accueil/urgence']" routerLinkActive="active" (click)="isBesoinDropdownOpen = false">
+                <i class="fas fa-clipboard-list me-2"></i> Ajout de Besoins
+              </a>
+              <a [routerLink]="['/accueil/adurgence']" routerLinkActive="active" (click)="isBesoinDropdownOpen = false">
+                <i class="fas fa-circle-exclamation me-2"></i> Tableau de Bord
+              </a>
+            </div>
+          </div>
+        </li>
+
+        <!-- Rôles & Sécurité (Menu déroulant) -->
+        <li class="nav-item mb-2 dropdown-container" *ngIf="hasRole('ADMIN')">
+          <div class="dropdown" [class.show]="isDropdownOpen.roles">
+            <a class="nav-link d-flex align-items-center rounded-3" href="javascript:void(0)"
+              (click)="toggleDropdown('roles', $event)">
+              <div class="nav-icon">
+                <i class="fas fa-user-shield"></i>
+              </div>
+              <span class="nav-text flex-grow-1" *ngIf="!isSidebarCollapsed">Gérer Utilisateurs</span>
+              <i class="fas fa-chevron-down dropdown-arrow ms-1" *ngIf="!isSidebarCollapsed"
+                [class.rotated]="isDropdownOpen.roles"></i>
+            </a>
+
+            <!-- Sous-menu qui s'ouvre VERS LE BAS -->
+            <div class="submenu-container" *ngIf="isDropdownOpen.roles && !isSidebarCollapsed">
+              <ul class="submenu list-unstyled m-0">
+                <li>
+                  <a class="submenu-item d-flex align-items-center py-2 px-3" routerLink="/accueil/utilisateur"
+                    (click)="onDropdownLinkClick()">
+                    <i class="fas fa-users me-3 text-primary"></i>
+                    <span>Utilisateurs</span>
+                  </a>
+                </li>
+
+                <li>
+                  <a class="submenu-item d-flex align-items-center py-2 px-3" routerLink="/accueil/email"
+                    (click)="onDropdownLinkClick()">
+                    <i class="fas fa-users me-3 text-primary"></i>
+                    <span>Email Configuration</span>
+                  </a>
+                </li>
+
+                <li>
+                  <a class="submenu-item d-flex align-items-center py-2 px-3" routerLink="/accueil/roles"
+                    (click)="onDropdownLinkClick()">
+                    <i class="fas fa-users me-3 text-primary"></i>
+                    <span>Roles</span>
+                  </a>
+                </li>
+
+                <li>
+                  <a class="submenu-item d-flex align-items-center py-2 px-3" routerLink="/accueil/permission"
+                    (click)="onDropdownLinkClick()">
+                    <i class="fas fa-key me-3 text-primary"></i>
+                    <span>Permissions</span>
+                  </a>
+                </li>
+
+                <!--
+                <li>
+                  <a class="submenu-item d-flex align-items-center py-2 px-3" 
+                     routerLink="/accueil/notification"
+                     (click)="onDropdownLinkClick()">
+                    <i class="fas fa-bell me-3 text-primary"></i>
+                    <span>Notifications</span>
+                  </a>
+                </li>
+                -->
+              </ul>
+            </div>
+          </div>
+        </li>
+
+
+
+
+      </ul>
+    </nav>
+
+    <!-- Sidebar Footer collapsed -->
+    <div class="sidebar-footer p-3 text-center" *ngIf="isSidebarCollapsed">
+      <div
+        class="avatar bg-{{ getUserAvatar() }} rounded-circle d-flex align-items-center justify-content-center mx-auto mb-2"
+        style="width: 40px; height: 40px;">
+        {{ getUserDisplayName().charAt(0).toUpperCase() }}
+      </div>
+      <div class="online-indicator bg-success mx-auto mb-1"></div>
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <div class="main-content" id="mainContent" [class.expanded]="isSidebarCollapsed">
+    <div class="container-fluid p-4 pt-5">
+      <!-- Breadcrumb -->
+      <nav aria-label="breadcrumb" class="mb-4">
+        <ol class="breadcrumb">
+          <li class="breadcrumb-item">
+            <a routerLink="/accueil/dashboard"><i class="fas fa-home"></i></a>
+          </li>
+          <li class="breadcrumb-item active" aria-current="page">
+            {{ getCurrentPageTitle() }}
+          </li>
+        </ol>
+      </nav>
+
+      <!-- Page Header (UNIQUEMENT pour le dashboard) 
+      <div class="page-header mb-4" *ngIf="isDashboardPage()">
+        <h1 class="h2 fw-bold mb-2">Bienvenue, {{ getUserDisplayName() }}!</h1>
+        <p class="text-muted">
+          <i class="fas fa-user-shield me-1"></i> Rôle: {{ getUserRoleDisplay() }}
+          <span class="mx-2">•</span>
+          <i class="fas fa-calendar-alt me-1"></i> {{ getCurrentDate() }}
+        </p>
+      </div>
+      -->
+
+      <!-- ICI : Le contenu des composants enfants s'affiche -->
+      <router-outlet></router-outlet>
+    </div>
+  </div>
+</div>

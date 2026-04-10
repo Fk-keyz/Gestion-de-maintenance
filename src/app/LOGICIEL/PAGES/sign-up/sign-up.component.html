@@ -1,0 +1,459 @@
+<div class="container-fluid py-4">
+
+
+  <!-- Bouton pour ouvrir le modal -->
+  <div class="mb-4 text-end" *ngIf="isAdmin">
+    <button class="btn btn-primary" (click)="openModal()">
+      <i class="fas fa-user-plus me-2"></i>Créer un nouvel utilisateur
+    </button>
+  </div>
+
+  <!-- Liste des utilisateurs (visible seulement pour les admins) -->
+  <div *ngIf="isAdmin" class="card">
+    <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
+      <h5 class="mb-0">
+        <i class="fas fa-users me-2"></i>Gestion des Utilisateurs
+        <span class="badge bg-light text-dark ms-2">{{ filteredUsers.length }} / {{ users.length }}</span>
+      </h5>
+      <div>
+        <!-- NOUVEAU BOUTON D'IMPRESSION -->
+        <div class="btn-group me-2" role="group">
+          <button class="btn btn-sm btn-info" (click)="printUsers()" [disabled]="filteredUsers.length === 0"
+            title="Imprimer la liste">
+            <i class="fas fa-print me-1"></i>Imprimer
+          </button>
+          <button class="btn btn-sm btn-info dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown"
+            aria-expanded="false">
+            <span class="visually-hidden">Toggle Dropdown</span>
+          </button>
+          <ul class="dropdown-menu dropdown-menu-end">
+            <li><a class="dropdown-item" href="javascript:void(0)" (click)="printUsers()">
+                <i class="fas fa-print me-2"></i>Imprimer avec aperçu
+              </a></li>
+            <li><a class="dropdown-item" href="javascript:void(0)" (click)="printUsersSimple()">
+                <i class="fas fa-file-pdf me-2"></i>Imprimer directement
+              </a></li>
+            <li>
+              <hr class="dropdown-divider">
+            </li>
+            <li><a class="dropdown-item" href="javascript:void(0)" (click)="exportToPDF()">
+                <i class="fas fa-file-pdf me-2"></i>Exporter en PDF
+              </a></li>
+          </ul>
+        </div>
+        <button class="btn btn-sm btn-success me-2" (click)="exportUsers()" [disabled]="filteredUsers.length === 0">
+          <i class="fas fa-file-export me-1"></i>Exporter
+        </button>
+        <button class="btn btn-sm btn-warning me-2" (click)="loadUsers()" [disabled]="isLoadingUsers">
+          <i class="fas fa-sync-alt me-1" [class.fa-spin]="isLoadingUsers"></i>Actualiser
+        </button>
+      </div>
+    </div>
+
+    <div class="card-body">
+      <!-- Barre de recherche -->
+      <div class="mb-3">
+        <div class="input-group">
+          <span class="input-group-text">
+            <i class="fas fa-search"></i>
+          </span>
+          <input type="text" class="form-control" placeholder="Rechercher un utilisateur..." [(ngModel)]="searchTerm"
+            (ngModelChange)="filterUsers()">
+          <button class="btn btn-outline-secondary" type="button" (click)="searchTerm = ''; filterUsers()">
+            <i class="fas fa-times"></i>
+          </button>
+        </div>
+        <small class="form-text text-muted">
+          Recherche par nom, username, email, rôle ou filiale
+        </small>
+      </div>
+
+      <!-- Indicateur de chargement -->
+      <div *ngIf="isLoadingUsers" class="text-center my-4">
+        <div class="spinner-border text-primary" role="status">
+          <span class="visually-hidden">Chargement...</span>
+        </div>
+        <p class="mt-2">Chargement des utilisateurs...</p>
+      </div>
+
+      <!-- Tableau des utilisateurs -->
+      <!-- Dans sign-up.component.html, remplacez la section du tableau par ceci -->
+
+      <!-- Tableau des utilisateurs -->
+      <div *ngIf="!isLoadingUsers">
+        <div *ngIf="filteredUsers.length === 0" class="alert alert-info">
+          <i class="fas fa-info-circle me-2"></i>
+          {{ users.length === 0 ? 'Aucun utilisateur trouvé' : 'Aucun utilisateur ne correspond à votre recherche' }}
+        </div>
+
+        <div *ngIf="filteredUsers.length > 0" class="table-responsive">
+          <table class="table table-hover table-striped">
+            <thead class="table-dark">
+              <tr>
+                <th>#</th>
+                <th>Nom</th>
+                <th>Username</th>
+                <th>Rôle</th>
+                <th>Filiale</th>
+                <th>Statut</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let user of paginatedUsers; let i = index">
+                <td>{{ getStartIndex() + i }}</td>
+                <td>
+                  <strong>{{ user.fullName || 'N/A' }}</strong>
+                  <span *ngIf="user.publicId === authService.getCurrentUser()?.publicId"
+                    class="badge bg-info ms-1">Vous</span>
+                </td>
+                <td><code>{{ user.username }}</code></td>
+                <td>
+                  <span class="badge" [ngClass]="{
+              'bg-danger': user.roles === 'ADMIN',
+              'bg-primary': user.roles === 'USER',
+              'bg-warning': user.roles === 'DGAP',
+              'bg-success': user.roles === 'DSL',
+              'bg-info': user.roles === 'CE',
+              'bg-secondary': user.roles === 'SUPPORT'
+            }">
+                    {{ user.roles }}
+                  </span>
+                </td>
+                <td>{{ user.filiale || 'Non assigné' }}</td>
+                <td>
+                  <span class="badge" [ngClass]="user.enable ? 'bg-success' : 'bg-secondary'">
+                    {{ user.enable ? 'Activé' : 'Désactivé' }}
+                  </span>
+                </td>
+                <td>
+                  <div class="btn-group btn-group-sm">
+                    <button class="btn btn-outline-primary" (click)="openModal(user)" title="Modifier">
+                      <i class="fas fa-edit"></i>
+                    </button>
+
+                    <!-- CORRECTION : Passer user.publicId au lieu de user -->
+                    <button class="btn btn-outline-info" (click)="initializeUserPassword(user.publicId)"
+                      [disabled]="user.publicId === authService.getCurrentUser()?.publicId"
+                      title="Réinitialiser le mot de passe">
+                      <i class="fas fa-key"></i>
+                    </button>
+
+                    <button class="btn btn-outline-warning" (click)="desableUser(user)"
+                      [disabled]="user.publicId === authService.getCurrentUser()?.publicId" title="Desactiver">
+                      <i class="fa-solid fa-xmark" style="color: rgb(255, 93, 59);"></i>
+                    </button>
+                    <button class="btn btn-outline-warning" (click)="toggleUserStatus(user)"
+                      [disabled]="user.publicId === authService.getCurrentUser()?.publicId"
+                      [title]="user.enable ? 'Désactiver' : 'Activer'">
+                      <i class="fas" [class.fa-toggle-on]="user.enable" [class.fa-toggle-off]="!user.enable"></i>
+                    </button>
+                    <button class="btn btn-outline-danger" (click)="deleteUserFromDatabase(user)"
+                      [disabled]="user.publicId === authService.getCurrentUser()?.publicId" title="Supprimer">
+                      <i class="fas fa-trash-alt" style="margin-left: -8px; font-size: 0.8em;"></i>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+
+          <!-- SECTION PAGINATION -->
+          <div class="d-flex justify-content-between align-items-center mt-3 flex-wrap">
+            <!-- Informations sur les éléments affichés -->
+            <div class="text-muted small mb-2 mb-sm-0">
+              Affichage de <strong>{{ getStartIndex() }}</strong> à <strong>{{ getEndIndex() }}</strong>
+              sur <strong>{{ filteredUsers.length }}</strong> utilisateurs
+            </div>
+
+            <!-- Sélecteur d'éléments par page -->
+            <div class="mb-2 mb-sm-0">
+              <div class="input-group input-group-sm" style="width: auto;">
+                <span class="input-group-text">Lignes par page</span>
+                <select class="form-select form-select-sm" (change)="changeItemsPerPage($event)" [value]="itemsPerPage"
+                  style="width: 80px;">
+                  <option *ngFor="let option of itemsPerPageOptions" [value]="option">{{ option }}</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Navigation des pages -->
+            <nav *ngIf="totalPages > 1" aria-label="Navigation des pages">
+              <ul class="pagination pagination-sm mb-0">
+                <!-- Bouton Première page -->
+                <li class="page-item" [class.disabled]="currentPage === 1">
+                  <a class="page-link" href="javascript:void(0)" (click)="goToFirstPage()" aria-label="Première">
+                    <span aria-hidden="true">&laquo;&laquo;</span>
+                  </a>
+                </li>
+
+                <!-- Bouton Page précédente -->
+                <li class="page-item" [class.disabled]="currentPage === 1">
+                  <a class="page-link" href="javascript:void(0)" (click)="goToPreviousPage()" aria-label="Précédente">
+                    <span aria-hidden="true">&laquo;</span>
+                  </a>
+                </li>
+
+                <!-- Pages numérotées -->
+                <li class="page-item" *ngFor="let page of pages" [class.active]="currentPage === page">
+                  <a class="page-link" href="javascript:void(0)" (click)="changePage(page)">{{ page }}</a>
+                </li>
+
+                <!-- Bouton Page suivante -->
+                <li class="page-item" [class.disabled]="currentPage === totalPages">
+                  <a class="page-link" href="javascript:void(0)" (click)="goToNextPage()" aria-label="Suivante">
+                    <span aria-hidden="true">&raquo;</span>
+                  </a>
+                </li>
+
+                <!-- Bouton Dernière page -->
+                <li class="page-item" [class.disabled]="currentPage === totalPages">
+                  <a class="page-link" href="javascript:void(0)" (click)="goToLastPage()" aria-label="Dernière">
+                    <span aria-hidden="true">&raquo;&raquo;</span>
+                  </a>
+                </li>
+              </ul>
+            </nav>
+          </div>
+
+          <!-- Message si une seule page -->
+          <div *ngIf="totalPages <= 1 && filteredUsers.length > 0" class="text-center text-muted small mt-2">
+            Page 1 sur 1
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal pour le formulaire -->
+  <div class="modal fade" [class.show]="showModal" [style.display]="showModal ? 'block' : 'none'" tabindex="-1"
+    aria-labelledby="userModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header bg-primary text-white">
+          <h5 class="modal-title" id="userModalLabel">
+            <i class="fas fa-user-plus me-2"></i>
+            {{ editingUser ? 'Modifier l\'utilisateur' : 'Créer un nouvel utilisateur' }}
+          </h5>
+          <button type="button" class="btn-close btn-close-white" (click)="closeModal()"></button>
+        </div>
+
+        <div class="modal-body">
+          <form [formGroup]="signUpForm" (ngSubmit)="onSubmit()">
+            <div class="row">
+              <!-- Nom -->
+              <div class="col-md-6 mb-3">
+                <label for="nom" class="form-label">
+                  <i class="fas fa-user me-1"></i>Nom complet <span class="text-danger">*</span>
+                </label>
+                <input type="text" class="form-control" id="nom" formControlName="nom"
+                  [class.is-invalid]="f['nom'].invalid && (f['nom'].dirty || f['nom'].touched)">
+                <div *ngIf="f['nom'].invalid && (f['nom'].dirty || f['nom'].touched)" class="invalid-feedback">
+                  <div *ngIf="f['nom'].errors?.['required']">Le nom est obligatoire</div>
+                  <div *ngIf="f['nom'].errors?.['minlength']">Minimum 2 caractères</div>
+                  <div *ngIf="f['nom'].errors?.['maxlength']">Maximum 100 caractères</div>
+                  <div *ngIf="f['nom'].errors?.['whitespace']">Le nom ne peut pas être vide</div>
+                </div>
+              </div>
+
+              <!-- Username -->
+              <div class="col-md-6 mb-3">
+                <label for="username" class="form-label">
+                  <i class="fas fa-at me-1"></i>Nom d'utilisateur <span class="text-danger">*</span>
+                </label>
+                <input type="text" class="form-control" id="username" formControlName="username"
+                  [class.is-invalid]="f['username'].invalid && (f['username'].dirty || f['username'].touched)">
+                <div *ngIf="f['username'].invalid && (f['username'].dirty || f['username'].touched)"
+                  class="invalid-feedback">
+                  <div *ngIf="f['username'].errors?.['required']">Le nom d'utilisateur est obligatoire</div>
+                  <div *ngIf="f['username'].errors?.['minlength']">Minimum 3 caractères</div>
+                  <div *ngIf="f['username'].errors?.['maxlength']">Maximum 50 caractères</div>
+                  <div *ngIf="f['username'].errors?.['pattern']">Lettres, chiffres et underscores uniquement</div>
+                </div>
+              </div>
+
+              <!-- Email -->
+              <div class="col-md-6 mb-3">
+                <label for="email" class="form-label">
+                  <i class="fas fa-envelope me-1"></i>Email
+                </label>
+                <input type="email" class="form-control" id="email" formControlName="email"
+                  [class.is-invalid]="f['email'].invalid && (f['email'].dirty || f['email'].touched)">
+                <div *ngIf="f['email'].invalid && (f['email'].dirty || f['email'].touched)" class="invalid-feedback">
+                  <div *ngIf="f['email'].errors?.['email']">Format d'email invalide</div>
+                  <div *ngIf="f['email'].errors?.['maxlength']">Maximum 100 caractères</div>
+                </div>
+              </div>
+
+              <!-- Filiale -->
+              <div class="col-md-6 mb-3">
+                <label for="filiale" class="form-label">
+                  <i class="fas fa-building me-1"></i>Filiale
+                </label>
+                <select class="form-control" id="filiale" formControlName="filiale"
+                  [class.is-invalid]="f['filiale'].invalid && (f['filiale'].dirty || f['filiale'].touched)"
+                  [disabled]="isLoadingFiliales">
+                  <option value="">Sélectionner une filiale...</option>
+                  <option *ngFor="let filiale of filiales" [value]="filiale.nom">
+                    {{ filiale.nom }} ({{ filiale.code }})
+                  </option>
+                </select>
+                <div *ngIf="isLoadingFiliales" class="form-text">
+                  <i class="fas fa-spinner fa-spin me-1"></i>Chargement des filiales...
+                </div>
+                <div *ngIf="!isLoadingFiliales && filiales.length === 0" class="form-text text-warning">
+                  <i class="fas fa-exclamation-triangle me-1"></i>Aucune filiale disponible
+                </div>
+              </div>
+
+
+              <!-- Ajouter cette section après le champ filiale -->
+              <!-- SECTION MOT DE PASSE -->
+              <div class="col-12">
+                <hr>
+                <h6 class="mb-3">
+                  <i class="fas fa-lock me-1"></i>
+                  {{ editingUser ? 'Modification du mot de passe (optionnel)' : 'Mot de passe' }}
+                </h6>
+              </div>
+
+              <!-- Mot de passe -->
+              <div class="col-md-6 mb-3">
+                <label for="password" class="form-label">
+                  <i class="fas fa-key me-1"></i>
+                  {{ editingUser ? 'Nouveau mot de passe' : 'Mot de passe' }}
+                  <span *ngIf="!editingUser" class="text-danger">*</span>
+                </label>
+                <div class="input-group">
+                  <input [type]="showPassword ? 'text' : 'password'" class="form-control" id="password"
+                    formControlName="password"
+                    [class.is-invalid]="f['password'].invalid && (f['password'].dirty || f['password'].touched)"
+                    [placeholder]="editingUser ? 'Laisser vide pour ne pas modifier' : 'Entrez le mot de passe'">
+                  <button class="btn btn-outline-secondary" type="button"
+                    (click)="togglePasswordVisibility('password')">
+                    <i class="fas" [class.fa-eye]="!showPassword" [class.fa-eye-slash]="showPassword"></i>
+                  </button>
+                </div>
+                <div *ngIf="f['password'].invalid && (f['password'].dirty || f['password'].touched)"
+                  class="invalid-feedback">
+                  <div *ngIf="f['password'].errors?.['minlength']">Minimum 6 caractères</div>
+                  <div *ngIf="f['password'].errors?.['maxlength']">Maximum 100 caractères</div>
+                  <div *ngIf="f['password'].errors?.['pattern']">Doit contenir minuscule, majuscule et chiffre</div>
+                </div>
+                <small class="form-text text-muted">
+                  <ng-container *ngIf="editingUser">
+                    Laissez vide pour conserver le mot de passe actuel
+                  </ng-container>
+                  <ng-container *ngIf="!editingUser">
+                    Au moins 6 caractères avec minuscule, majuscule et chiffre
+                  </ng-container>
+                </small>
+              </div>
+
+              <!-- Confirmation mot de passe -->
+              <div class="col-md-6 mb-3">
+                <label for="confirmPassword" class="form-label">
+                  <i class="fas fa-check-circle me-1"></i>Confirmer le mot de passe
+                  <span *ngIf="!editingUser && f['password']?.value" class="text-danger">*</span>
+                </label>
+                <div class="input-group">
+                  <input [type]="showConfirmPassword ? 'text' : 'password'" class="form-control" id="confirmPassword"
+                    formControlName="confirmPassword"
+                    [class.is-invalid]="signUpForm.hasError('passwordMismatch') && (f['confirmPassword'].dirty || f['confirmPassword'].touched)">
+                  <button class="btn btn-outline-secondary" type="button"
+                    (click)="togglePasswordVisibility('confirmPassword')">
+                    <i class="fas" [class.fa-eye]="!showConfirmPassword" [class.fa-eye-slash]="showConfirmPassword"></i>
+                  </button>
+                </div>
+                <div
+                  *ngIf="signUpForm.hasError('passwordMismatch') && (f['confirmPassword'].dirty || f['confirmPassword'].touched)"
+                  class="invalid-feedback">
+                  Les mots de passe ne correspondent pas
+                </div>
+              </div>
+
+
+
+
+
+              <!-- Rôle -->
+              <div class="col-md-6 mb-3">
+                <label for="roles" class="form-label">
+                  <i class="fas fa-user-tag me-1"></i>Rôle <span class="text-danger">*</span>
+                </label>
+                <select class="form-control" id="roles" formControlName="roles"
+                  [class.is-invalid]="f['roles'].invalid && (f['roles'].dirty || f['roles'].touched)">
+                  <option *ngFor="let role of roles" [value]="role.value">{{ role.label }}</option>
+                </select>
+                <div *ngIf="f['roles'].invalid && (f['roles'].dirty || f['roles'].touched)" class="invalid-feedback">
+                  <div *ngIf="f['roles'].errors?.['required']">Le rôle est obligatoire</div>
+                  <div *ngIf="f['roles'].errors?.['invalidRole']">Rôle invalide</div>
+                </div>
+              </div>
+
+              <!-- Statut -->
+              <div class="col-md-6 mb-3">
+                <label for="enable" class="form-label">
+                  <i class="fas fa-toggle-on me-1"></i>Statut du compte
+                </label>
+                <div class="form-check form-switch">
+                  <input class="form-check-input" type="checkbox" id="enable" formControlName="enable">
+                  <label class="form-check-label" for="enable">
+                    {{ signUpForm.get('enable')?.value ? 'Compte activé' : 'Compte désactivé' }}
+                  </label>
+                </div>
+                <small class="form-text text-muted">
+                  Un compte désactivé ne pourra pas se connecter au système.
+                </small>
+              </div>
+
+              <!-- Observation -->
+              <div class="col-12 mb-3">
+                <label for="observation" class="form-label">
+                  <i class="fas fa-sticky-note me-1"></i>Observation
+                </label>
+                <textarea class="form-control" id="observation" formControlName="observation" rows="2"
+                  [class.is-invalid]="f['observation'].invalid && (f['observation'].dirty || f['observation'].touched)"></textarea>
+                <div *ngIf="f['observation'].invalid && (f['observation'].dirty || f['observation'].touched)"
+                  class="invalid-feedback">
+                  Maximum 500 caractères
+                </div>
+                <small class="form-text text-muted">
+                  Informations complémentaires (optionnel)
+                </small>
+              </div>
+            </div>
+
+            <!-- Boutons d'action -->
+            <div class="modal-footer">
+              <button type="button" class="btn btn-secondary" (click)="closeModal()" [disabled]="isLoading">
+                <i class="fas fa-times me-1"></i>Annuler
+              </button>
+              <button type="submit" class="btn btn-primary" [disabled]="!signUpForm.valid || isLoading">
+                <span *ngIf="isLoading" class="spinner-border spinner-border-sm me-1"></span>
+                <i class="fas" [class.fa-save]="!isLoading" [class.fa-spinner]="isLoading"></i>
+                {{ editingUser ? 'Mettre à jour' : 'Créer l\'utilisateur' }}
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Overlay du modal -->
+  <div class="modal-backdrop fade" [class.show]="showModal" [style.display]="showModal ? 'block' : 'none'"
+    (click)="closeModal()"></div>
+
+  <!-- Pied de page avec boutons de débogage -->
+  <div class="mt-4 text-center">
+    <div class="btn-group">
+      <button class="btn btn-sm btn-outline-info" (click)="debugAuth()">
+        <i class="fas fa-bug me-1"></i>Déboguer
+      </button>
+      <button class="btn btn-sm btn-outline-secondary" (click)="testConnection()">
+        <i class="fas fa-wifi me-1"></i>Tester Connexion
+      </button>
+    </div>
+  </div>
+</div>

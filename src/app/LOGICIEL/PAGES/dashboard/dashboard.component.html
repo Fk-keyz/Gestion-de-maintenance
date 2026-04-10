@@ -1,0 +1,478 @@
+<!-- dashboard.component.html -->
+<div class="dashboard-content">
+  <!-- En-tête avec message de bienvenue -->
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+      <h3 class="h3 mb-1">{{ getWelcomeMessage() }}</h3>
+      <p class="text-muted mb-0">{{ getCurrentDate() }}</p>
+    </div>
+
+  </div>
+
+  <!-- Indicateur de chargement -->
+  <div *ngIf="isLoading" class="text-center py-5">
+    <div class="spinner-border text-primary" role="status">
+      <span class="visually-hidden">Chargement...</span>
+    </div>
+    <p class="mt-2 text-muted">Chargement des statistiques...</p>
+  </div>
+
+  <!-- Message d'erreur -->
+  <div *ngIf="errorMessage" class="alert alert-danger">
+    <i class="fas fa-exclamation-circle me-2"></i>
+    {{ errorMessage }}
+  </div>
+
+  <!-- Contenu principal (caché pendant le chargement) -->
+  <div *ngIf="!isLoading && !errorMessage">
+    <!-- Cartes de statistiques principales -->
+    <div class="row mb-4">
+      <div class="col-12">
+        <h2 class="h4 fw-bold mb-3">Planifications</h2>
+      </div>
+
+      <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card stat-card h-100 border-primary">
+          <div class="card-body">
+            <div class="d-flex align-items-center">
+              <div class="stat-icon bg-primary-light rounded-circle me-3 p-3">
+                <i class="fas fa-calendar-alt fa-2x text-primary"></i>
+              </div>
+              <div>
+                <h3 class="stat-value mb-0 fw-bold">{{ stats.totalPlanifications }}</h3>
+                <p class="stat-label mb-0 text-muted">Total Planifications</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card stat-card h-100 border-info">
+          <div class="card-body">
+            <div class="d-flex align-items-center">
+              <div class="stat-icon bg-info-light rounded-circle me-3 p-3">
+                <i class="fas fa-spinner fa-2x text-info"></i>
+              </div>
+              <div>
+                <h3 class="stat-value mb-0 fw-bold">{{ stats.planificationsEnCours }}</h3>
+                <p class="stat-label mb-0 text-muted">En Cours</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card stat-card h-100 border-success">
+          <div class="card-body">
+            <div class="d-flex align-items-center">
+              <div class="stat-icon bg-success-light rounded-circle me-3 p-3">
+                <i class="fas fa-check-circle fa-2x text-success"></i>
+              </div>
+              <div>
+                <h3 class="stat-value mb-0 fw-bold">{{ stats.planificationsRealisees }}</h3>
+                <p class="stat-label mb-0 text-muted">Réalisées</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card stat-card h-100 border-warning">
+          <div class="card-body">
+            <div class="d-flex align-items-center">
+              <div class="stat-icon bg-warning-light rounded-circle me-3 p-3">
+                <i class="fas fa-times-circle fa-2x text-warning"></i>
+              </div>
+              <div>
+                <h3 class="stat-value mb-0 fw-bold">{{ stats.planificationsNonRealisees }}</h3>
+                <p class="stat-label mb-0 text-muted">Non Réalisées</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Statistiques Filiales, Clients, Agences -->
+    <div class="row mb-4">
+      <div class="col-12">
+        <h2 class="h4 fw-bold mb-3">Structure</h2>
+      </div>
+
+      <div class="col-xl-4 col-md-4 mb-4">
+        <div class="card stat-card h-100 border-primary">
+          <div class="card-body">
+            <div class="d-flex align-items-center">
+              <div class="stat-icon bg-primary-light rounded-circle me-3 p-3">
+                <i class="fas fa-building fa-2x text-primary"></i>
+              </div>
+              <div>
+                <h3 class="stat-value mb-0 fw-bold">{{ stats.totalFiliales }}</h3>
+                <p class="stat-label mb-0 text-muted">Filiales</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-xl-4 col-md-4 mb-4">
+        <div class="card stat-card h-100 border-success">
+          <div class="card-body">
+            <div class="d-flex align-items-center">
+              <div class="stat-icon bg-success-light rounded-circle me-3 p-3">
+                <i class="fas fa-users fa-2x text-success"></i>
+              </div>
+              <div>
+                <h3 class="stat-value mb-0 fw-bold">{{ stats.totalClients }}</h3>
+                <p class="stat-label mb-0 text-muted">Clients</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-xl-4 col-md-4 mb-4">
+        <div class="card stat-card h-100 border-info">
+          <div class="card-body">
+            <div class="d-flex align-items-center">
+              <div class="stat-icon bg-info-light rounded-circle me-3 p-3">
+                <i class="fas fa-store fa-2x text-info"></i>
+              </div>
+              <div>
+                <h3 class="stat-value mb-0 fw-bold">{{ stats.totalAgences }}</h3>
+                <p class="stat-label mb-0 text-muted">Agences</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Statistiques Urgences -->
+    <div class="row mb-4">
+      <div class="col-12">
+        <h2 class="h4 fw-bold mb-3">Besoins</h2>
+      </div>
+
+      <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card stat-card h-100 border-danger">
+          <div class="card-body">
+            <div class="d-flex align-items-center">
+              <div class="stat-icon bg-danger-light rounded-circle me-3 p-3">
+                <i class="fas fa-exclamation-triangle fa-2x text-danger"></i>
+              </div>
+              <div>
+                <h3 class="stat-value mb-0 fw-bold">{{ stats.totalUrgences }}</h3>
+                <p class="stat-label mb-0 text-muted">Total Besoins</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card stat-card h-100 border-warning">
+          <div class="card-body">
+            <div class="d-flex align-items-center">
+              <div class="stat-icon bg-warning-light rounded-circle me-3 p-3">
+                <i class="fas fa-lock-open fa-2x text-warning"></i>
+              </div>
+              <div>
+                <h3 class="stat-value mb-0 fw-bold">{{ stats.urgencesOuvertes }}</h3>
+                <p class="stat-label mb-0 text-muted">Ouvertes</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card stat-card h-100 border-success">
+          <div class="card-body">
+            <div class="d-flex align-items-center">
+              <div class="stat-icon bg-success-light rounded-circle me-3 p-3">
+                <i class="fas fa-lock fa-2x text-success"></i>
+              </div>
+              <div>
+                <h3 class="stat-value mb-0 fw-bold">{{ stats.urgencesCloturees }}</h3>
+                <p class="stat-label mb-0 text-muted">Clôturées</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card stat-card h-100 border-danger">
+          <div class="card-body">
+            <div class="d-flex align-items-center">
+              <div class="stat-icon bg-danger-light rounded-circle me-3 p-3">
+                <i class="fas fa-exclamation-circle fa-2x text-danger"></i>
+              </div>
+              <div>
+                <h3 class="stat-value mb-0 fw-bold">{{ stats.urgencesUrgentes }}</h3>
+                <p class="stat-label mb-0 text-muted">Urgentes</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Indicateurs de performance -->
+    <div class="row mb-4">
+      <div class="col-12">
+        <h2 class="h4 fw-bold mb-3">Performance</h2>
+      </div>
+
+
+
+      <div class="col-xl-4 col-md-4 mb-4">
+        <div class="card stat-card h-100 border-info">
+          <div class="card-body">
+            <div class="d-flex align-items-center">
+              <div class="stat-icon bg-info-light rounded-circle me-3 p-3">
+                <i class="fas fa-calendar-check fa-2x text-info"></i>
+              </div>
+              <div>
+                <h3 class="stat-value mb-0 fw-bold">{{ stats.planificationsCeMois }}</h3>
+                <p class="stat-label mb-0 text-muted">Planifications (Ce mois)</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-xl-4 col-md-4 mb-4">
+        <div class="card stat-card h-100 border-success">
+          <div class="card-body">
+            <div class="d-flex align-items-center">
+              <div class="stat-icon bg-success-light rounded-circle me-3 p-3">
+                <i class="fas fa-check-double fa-2x text-success"></i>
+              </div>
+              <div>
+                <h3 class="stat-value mb-0 fw-bold">{{ stats.prestationsValidees }}</h3>
+                <p class="stat-label mb-0 text-muted">Planifications Validées</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-xl-4 col-md-4 mb-4">
+        <div class="card stat-card h-100 border-warning">
+          <div class="card-body">
+            <div class="d-flex align-items-center">
+              <div class="stat-icon bg-warning-light rounded-circle me-3 p-3">
+                <i class="fas fa-clock fa-2x text-warning"></i>
+              </div>
+              <div>
+                <h3 class="stat-value mb-0 fw-bold">{{ stats.prestationsEnAttente }}</h3>
+                <p class="stat-label mb-0 text-muted">En Attente</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+
+
+
+
+
+
+      <!-- Taux de performance (maintenant avec 5 cartes) -->
+      <div class="row mb-4">
+        <div class="col-xl-2-4 col-md-4 mb-4" *ngFor="let taux of tauxPerformance">
+          <div class="card h-100 border-{{ taux.color }}">
+            <div class="card-body text-center">
+              <div class="display-6 fw-bold text-{{ taux.color }}">{{ taux.value }}%</div>
+              <p class="text-muted small mb-0">{{ taux.label }}</p>
+              <div class="progress mt-2" style="height: 5px;">
+                <div class="progress-bar bg-{{ taux.color }}" [style.width]="taux.value + '%'"></div>
+              </div>
+              <div class="mt-2 small text-{{ taux.color }}">
+                <i class="fas {{ taux.icon }} me-1"></i>
+                <span>{{ taux.description }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+    
+
+      <!-- Graphiques -->
+      <div class="row mb-4">
+        <div class="col-12">
+          <h2 class="h4 fw-bold mb-3">Analyses Graphiques</h2>
+        </div>
+
+        <!-- Graphique en donut des planifications -->
+        <div class="col-xl-4 col-lg-6 mb-4">
+          <div class="card h-100">
+            <div class="card-header bg-white">
+              <h5 class="mb-0 fw-bold">
+                <i class="fas fa-chart-pie text-primary me-2"></i>
+                Répartition des Planifications
+              </h5>
+            </div>
+            <div class="card-body">
+              <div class="chart-container" style="height: 250px;">
+                <canvas baseChart [data]="planificationChartData" [options]="planificationChartOptions"
+                  [type]="planificationChartType">
+                </canvas>
+              </div>
+              <div class="chart-legend mt-3 text-center small">
+                <span class="me-3">
+                  <span class="badge bg-success me-1">&nbsp;</span> Réalisées: {{ stats.planificationsRealisees }} ({{
+                  getPercentage(stats.planificationsRealisees, stats.totalPlanifications) }})
+                </span>
+                <span class="me-3">
+                  <span class="badge bg-danger me-1">&nbsp;</span> Non réalisées: {{ stats.planificationsNonRealisees }}
+                  ({{ getPercentage(stats.planificationsNonRealisees, stats.totalPlanifications) }})
+                </span>
+                <span>
+                  <span class="badge bg-warning me-1">&nbsp;</span> En cours: {{ stats.planificationsEnCours }} ({{
+                  getPercentage(stats.planificationsEnCours, stats.totalPlanifications) }})
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Graphique en ligne de l'évolution mensuelle -->
+        <div class="col-xl-8 col-lg-6 mb-4">
+          <div class="card h-100">
+            <div class="card-header bg-white">
+              <h5 class="mb-0 fw-bold">
+                <i class="fas fa-chart-line text-success me-2"></i>
+                Évolution Mensuelle des Planifications
+              </h5>
+            </div>
+            <div class="card-body">
+              <div class="chart-container" style="height: 250px;">
+                <canvas baseChart [data]="monthlyChartData" [options]="monthlyChartOptions" [type]="monthlyChartType">
+                </canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Graphique en barres de la distribution -->
+        <div class="col-xl-6 col-lg-6 mb-4">
+          <div class="card h-100">
+            <div class="card-header bg-white">
+              <h5 class="mb-0 fw-bold">
+                <i class="fas fa-chart-bar text-info me-2"></i>
+                Distribution Structure
+              </h5>
+            </div>
+            <div class="card-body">
+              <div class="chart-container" style="height: 250px;">
+                <canvas baseChart [data]="distributionChartData" [options]="distributionChartOptions"
+                  [type]="distributionChartType">
+                </canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Graphique en camembert des urgences -->
+        <div class="col-xl-6 col-lg-6 mb-4">
+          <div class="card h-100">
+            <div class="card-header bg-white">
+              <h5 class="mb-0 fw-bold">
+                <i class="fas fa-chart-pie text-danger me-2"></i>
+                État des Besoins
+              </h5>
+            </div>
+            <div class="card-body">
+              <div class="chart-container" style="height: 250px;">
+                <canvas baseChart [data]="urgenceChartData" [options]="urgenceChartOptions" [type]="urgenceChartType">
+                </canvas>
+              </div>
+              <div class="chart-legend mt-3 text-center small">
+                <span class="me-3">
+                  <span class="badge bg-warning me-1">&nbsp;</span> Ouvertes: {{ stats.urgencesOuvertes }}
+                </span>
+                <span class="me-3">
+                  <span class="badge bg-success me-1">&nbsp;</span> Clôturées: {{ stats.urgencesCloturees }}
+                </span>
+                <span>
+                  <span class="badge bg-danger me-1">&nbsp;</span> Urgentes: {{ stats.urgencesUrgentes }}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Actions Rapides & Activités Récentes -->
+      <div class="row">
+        <!-- Actions Rapides -->
+        <div class="col-xl-6 col-lg-12 mb-4">
+          <div class="card h-100">
+            <div class="card-header bg-white border-bottom">
+              <h5 class="mb-0 fw-bold">
+                <i class="fas fa-bolt text-warning me-2"></i>Actions Rapides
+              </h5>
+            </div>
+            <div class="card-body">
+              <div class="row g-3">
+                <div class="col-sm-6" *ngFor="let action of quickActions">
+                  <a [routerLink]="action.route" class="text-decoration-none">
+                    <div class="quick-action-item p-3 rounded-3 text-center border">
+                      <div class="action-icon mb-2">
+                        <i class="fas {{ action.icon }} fa-2x text-{{ action.color }}"></i>
+                      </div>
+                      <h6 class="mb-0 fw-medium">{{ action.title }}</h6>
+                    </div>
+                  </a>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Activités Récentes -->
+        <div class="col-xl-6 col-lg-12 mb-4">
+          <div class="card h-100">
+            <div class="card-header bg-white border-bottom d-flex justify-content-between align-items-center">
+              <h5 class="mb-0 fw-bold">
+                <i class="fas fa-history text-info me-2"></i>Activités Récentes
+              </h5>
+            </div>
+            <div class="card-body p-0">
+              <div class="list-group list-group-flush">
+                <div *ngFor="let activity of recentActivities" class="list-group-item border-0 px-3 py-3">
+                  <div class="d-flex align-items-center">
+                    <div class="activity-icon me-3">
+                      <div class="avatar-sm rounded-circle d-flex align-items-center justify-content-center"
+                        [ngClass]="'bg-' + activity.color + '-light'">
+                        <i class="fas {{ activity.icon }}" [ngClass]="'text-' + activity.color"></i>
+                      </div>
+                    </div>
+                    <div class="flex-grow-1">
+                      <h6 class="mb-1 fw-medium">{{ activity.title }}</h6>
+                      <small class="text-muted">{{ activity.time }}</small>
+                    </div>
+                  </div>
+                </div>
+                <div *ngIf="recentActivities.length === 0" class="text-center py-4 text-muted">
+                  <i class="fas fa-inbox fa-2x mb-2"></i>
+                  <p>Aucune activité récente</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+
+      </div>
+    </div>
+  </div>

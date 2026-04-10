@@ -1,0 +1,1971 @@
+<div class="clients-container">
+ 
+
+  <!-- ============ EN-TÊTE ============ -->
+  <div class="header-section">
+    <div class="header-content">
+      <h1 class="page-title">
+        <i class="fas fa-users me-2"></i>
+        Gestion des SFD/IMF
+      </h1>
+      <p class="page-subtitle">Gérez tous les SFD/IMF de l'entreprise</p>
+    </div>
+    <div class="header-actions">
+      <button class="btn btn-primary" (click)="showAddClient()" [disabled]="loadingFiliales">
+        <i class="fas fa-user-plus me-2"></i>
+        Ajouter SFD/IMF
+      </button>
+      <button class="btn btn-outline-danger" (click)="imprimerTousClients()"
+        [disabled]="filteredClients.length === 0 || loading" title="Imprimer la liste des clients">
+        <i class="fas fa-print me-2"></i>
+        Imprimer la liste
+      </button>
+
+    </div>
+  </div>
+
+  <!-- ============ STATISTIQUES ============ -->
+  <div class="stats-section">
+    <div class="row">
+      <div class="col-md-3 mb-4">
+        <div class="stat-card total-clients">
+          <div class="stat-icon">
+            <i class="fas fa-users"></i>
+          </div>
+          <div class="stat-content">
+            <h3 class="stat-value">{{ getTotalClients() }}</h3>
+            <p class="stat-label">SFD/IMF totaux</p>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-3 mb-4">
+        <div class="stat-card active-clients">
+          <div class="stat-icon">
+            <i class="fas fa-check-circle"></i>
+          </div>
+          <div class="stat-content">
+            <h3 class="stat-value">{{ getActiveClientsCount() }}</h3>
+            <p class="stat-label">SFD/IMF actifs</p>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-3 mb-4">
+        <div class="stat-card centralized-clients">
+          <div class="stat-icon">
+            <i class="fas fa-building"></i>
+          </div>
+          <div class="stat-content">
+            <h3 class="stat-value">{{ getCentralizedClientsCount() }}</h3>
+            <p class="stat-label">Centralisés actifs</p>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-3 mb-4">
+        <div class="stat-card repondants">
+          <div class="stat-icon">
+            <i class="fas fa-user-tie"></i>
+          </div>
+          <div class="stat-content">
+            <h3 class="stat-value">{{ getDecentralizedClientsCount() }}</h3>
+            <p class="stat-label">Décentralisés actifs</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ BARRE DE RECHERCHE ============ -->
+  <div class="search-section">
+    <div class="search-box">
+      <i class="fas fa-search search-icon"></i>
+      <input type="text" class="search-input" [(ngModel)]="searchTerm" (input)="searchClients()"
+        placeholder="Rechercher un client par nom, email, téléphone ou filiale...">
+      <div class="search-hint">
+        Affichage de {{ startIndex + 1 }} à {{ endIndex }} sur {{ getTotalClients() }} clients
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ TABLEAU DES CLIENTS ============ -->
+  <div class="table-section">
+    <div *ngIf="loading" class="loading-container">
+      <div class="spinner-border text-primary" role="status">
+        <span class="visually-hidden">Chargement...</span>
+      </div>
+      <p class="mt-2">Chargement des clients...</p>
+    </div>
+
+    <div *ngIf="!loading" class="table-responsive">
+      <table class="clients-table" *ngIf="filteredClients.length > 0">
+        <thead>
+          <tr>
+            <th>Nom</th>
+            <th>Téléphone</th>
+            <th>Email</th>
+            <th>Filiale</th>
+            <th>Statut</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let client of paginatedClients">
+            <td>
+              <div class="client-info">
+                <strong>{{ client.nom }}</strong>
+                <div class="client-type">
+                  <small class="text-muted">
+                    {{ client.centralise ? 'Centralisé' : 'Décentralisé' }}
+                  </small>
+                </div>
+              </div>
+            </td>
+            <td>
+              <i class="fas fa-phone me-1 text-muted"></i>
+              {{ client.telephone }}
+            </td>
+            <td>
+              <a href="mailto:{{ client.email }}" class="email-link">
+                <i class="fas fa-envelope me-1 text-muted"></i>
+                {{ client.email }}
+              </a>
+            </td>
+            <td>
+              <span class="filiale-info">
+                <i class="fas fa-building me-1 text-muted"></i>
+                {{ client.filiale?.nom || getFilialeName(client.filiale?.publicId || '') }}
+              </span>
+            </td>
+            <td>
+              <span [class]="getClientStatusClass(client)" class="status-badge">
+                {{ getClientStatus(client) }}
+              </span>
+            </td>
+            <td>
+              <div class="action-buttons">
+                <button class="btn btn-sm btn-info me-1" (click)="openDetailsPanel(client)" title="Informations">
+                  <i class="fas fa-info-circle"></i>
+                </button>
+                <button class="btn btn-sm btn-warning me-1" (click)="editClient(client)" title="Modifier"
+                  [disabled]="saving">
+                  <i class="fas fa-edit"></i>
+                </button>
+                <button class="btn btn-sm btn-outline-secondary me-1" (click)="imprimerClient(client)"
+                  title="Imprimer la fiche client" [disabled]="saving">
+                  <i class="fas fa-print"></i>
+                </button>
+                <button class="btn btn-sm btn-danger me-1" (click)="deleteClient(client.publicId, client.nom)"
+                  title="Supprimer" [disabled]="saving">
+                  <i class="fas fa-trash"></i>
+                </button>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <!-- Aucun client -->
+      <div *ngIf="!loading && filteredClients.length === 0" class="no-data">
+        <div class="empty-state">
+          <i class="fas fa-users empty-icon"></i>
+          <h4>{{ searchTerm ? 'Aucun client trouvé' : 'Aucun client enregistré' }}</h4>
+          <p>
+            {{ searchTerm ?
+            'Aucun SFD/IMF ne correspond à votre recherche "' + searchTerm + '"' :
+            'Commencez par ajouter votre premier SFD/IMF'
+            }}
+          </p>
+          <button class="btn btn-primary mt-3" (click)="showAddClient()" *ngIf="!searchTerm"
+            [disabled]="loadingFiliales">
+            <i class="fas fa-user-plus me-2"></i>
+            Ajouter le premier client
+          </button>
+          <button class="btn btn-outline-primary mt-3" (click)="clearSearch()" *ngIf="searchTerm" [disabled]="loading">
+            <i class="fas fa-times me-2"></i>
+            Effacer la recherche
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ PAGINATION ============ -->
+  <div *ngIf="!loading && filteredClients.length > 0" class="pagination-container">
+    <div class="pagination-info">
+      Page {{ getCurrentDisplayPage() }} sur {{ totalPages }} •
+      {{ getTotalClients() }} client(s)
+    </div>
+
+    <div class="pagination-controls">
+      <div class="page-size-selector">
+        <label for="pageSize" class="form-label-sm me-2">SFD/IMF par page:</label>
+        <select id="pageSize" class="form-select form-select-sm" [(ngModel)]="pageSize" (change)="onPageSizeChange()"
+          [disabled]="loading" style="width: 80px;">
+          <option value="5">5</option>
+          <option value="10" selected>10</option>
+          <option value="20">20</option>
+          <option value="50">50</option>
+          <option value="100">100</option>
+        </select>
+      </div>
+
+      <nav aria-label="Navigation de pagination">
+        <ul class="pagination pagination-sm mb-0">
+          <li class="page-item" [class.disabled]="currentPage === 0">
+            <button class="page-link" (click)="goToFirstPage()" [disabled]="currentPage === 0 || loading"
+              title="Première page">
+              <i class="fas fa-angle-double-left"></i>
+            </button>
+          </li>
+          <li class="page-item" [class.disabled]="currentPage === 0">
+            <button class="page-link" (click)="goToPreviousPage()" [disabled]="currentPage === 0 || loading"
+              title="Page précédente">
+              <i class="fas fa-angle-left"></i>
+            </button>
+          </li>
+          <li class="page-item" *ngFor="let page of getPages()" [class.active]="page === currentPage"
+            [class.disabled]="page === '...'">
+            <button class="page-link" (click)="goToPageSafe(page)" [disabled]="page === '...' || loading">
+              {{ page === '...' ? '...' : getDisplayPageNumber(page) }}
+            </button>
+          </li>
+          <li class="page-item" [class.disabled]="currentPage === totalPages - 1 || totalPages === 0">
+            <button class="page-link" (click)="goToNextPage()"
+              [disabled]="currentPage === totalPages - 1 || totalPages === 0 || loading" title="Page suivante">
+              <i class="fas fa-angle-right"></i>
+            </button>
+          </li>
+          <li class="page-item" [class.disabled]="currentPage === totalPages - 1 || totalPages === 0">
+            <button class="page-link" (click)="goToLastPage()"
+              [disabled]="currentPage === totalPages - 1 || totalPages === 0 || loading" title="Dernière page">
+              <i class="fas fa-angle-double-right"></i>
+            </button>
+          </li>
+        </ul>
+      </nav>
+    </div>
+  </div>
+
+  <!-- ============ PANNEAU LATÉRAL DES DÉTAILS ============ -->
+  <div class="details-overlay" *ngIf="showDetailsPanel">
+    <div class="details-container">
+      <div class="details-header">
+        <h3 class="details-title">
+          <i class="fas fa-info-circle me-2"></i>
+          Informations du SFD/IMF
+        </h3>
+
+        <button class="btn btn-sm btn-outline-secondary me-2" (click)="imprimerOngletActuel()"
+          [disabled]="loadingDetails" title="Imprimer cet onglet">
+          <i class="fas fa-print me-1"></i>
+          Imprimer l'onglet
+        </button>
+
+        <button class="btn-close" (click)="closeDetailsPanel()" [disabled]="loadingDetails">
+          <i class="fas fa-times"></i>
+        </button>
+
+      </div>
+
+      <div *ngIf="loadingDetails" class="loading-container">
+        <div class="spinner-border text-primary" role="status"></div>
+        <p class="mt-2">Chargement des détails...</p>
+      </div>
+
+      <div *ngIf="!loadingDetails && selectedClient" class="details-content">
+        <!-- ============ ONGLETS ============ -->
+        <div class="details-tabs">
+          <button class="tab-btn" [class.active]="activeTab === 'agences'" (click)="setActiveTab('agences')">
+            <i class="fas fa-store me-1"></i> Agences ({{ agences.length }})
+          </button>
+          <button class="tab-btn" [class.active]="activeTab === 'solutions'" (click)="setActiveTab('solutions')">
+            <i class="fas fa-cube me-1"></i> Solutions ({{ clientSolutions.length }})
+          </button>
+          <button class="tab-btn" [class.active]="activeTab === 'repondants'" (click)="setActiveTab('repondants')">
+            <i class="fas fa-headset me-1"></i> Répondants ({{ repondants.length }})
+          </button>
+          <button class="tab-btn" [class.active]="activeTab === 'support'" (click)="setActiveTab('support')">
+            <i class="fas fa-user-tie me-1"></i> Support ({{ intervenants.length }})
+          </button>
+          <button class="tab-btn" [class.active]="activeTab === 'planification'"
+            (click)="setActiveTab('planification')">
+            <i class="fas fa-calendar-alt me-1"></i> Planification ({{ prestations.length }})
+          </button>
+          <button class="tab-btn" [class.active]="activeTab === 'informations'" (click)="setActiveTab('informations')">
+            <i class="fas fa-info-circle me-1"></i> Informations
+          </button>
+        </div>
+
+        <!-- ============ CONTENU DES ONGLETS ============ -->
+        <div class="tab-content">
+          <!-- ONGLET AGENCES -->
+          <div *ngIf="activeTab === 'agences'" class="tab-pane active">
+            <div class="tab-header">
+              <h5>Nombre d'agences associées :</h5>
+              <h4> ({{ agences.length }})  agence(s)</h4>
+              <button class="btn btn-sm btn-primary" (click)="showAddAgence()">
+                <i class="fas fa-plus me-1"></i> Nouvelle agence
+              </button>
+            </div>
+
+            <div *ngIf="loadingAgences" class="text-center">
+              <div class="spinner-border spinner-border-sm"></div>
+              <span class="ms-2">Chargement des agences...</span>
+            </div>
+
+            <div *ngIf="!loadingAgences">
+              <div *ngIf="agences.length === 0" class="no-agences">
+                <i class="fas fa-store fa-2x mb-3"></i>
+                <p>Aucune agence n'est associée à ce client</p>
+                <button class="btn btn-outline-primary btn-sm" (click)="showAddAgence()">
+                  Ajouter une agence
+                </button>
+              </div>
+
+              <div *ngIf="agences.length > 0" class="agences-list">
+                <div class="table-responsive">
+                  <table class="table table-sm">
+                    <thead>
+                      <tr>
+                        <th>Nom</th>
+                        <th>Téléphone</th>
+                        <th>Email</th>
+                        <th>Ville</th>
+                        <th>Statut</th>
+                        <th>Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr *ngFor="let agence of agences">
+                        <td>{{ agence.nom }}</td>
+                        <td>{{ agence.telephone }}</td>
+                        <td>{{ agence.email }}</td>
+                        <td>{{ getVilleName(agence.ville) }}</td>
+                        <td>
+                          <span [class]="agence.siege ? 'badge bg-primary' : 'badge bg-info'">
+                            {{ agence.siege ? 'Siège' : 'Agence' }}
+                          </span>
+                        </td>
+                        <td>
+                          <div class="btn-group btn-group-sm">
+                            <button class="btn btn-outline-warning" (click)="editAgence(agence)">
+                              <i class="fas fa-edit"></i>
+                            </button>
+                            <button class="btn btn-sm btn-outline-danger"
+                              (click)="deleteAgenceFromClient(agence.publicId, agence.nom)">
+                              <i class="fas fa-trash"></i>
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ONGLET SOLUTIONS -->
+          <div *ngIf="activeTab === 'solutions'" class="tab-pane active">
+            <div class="tab-header">
+              <h5>Gestion des solutions</h5>
+              <button class="btn btn-sm btn-primary" (click)="showAddClientSolution()" *ngIf="!loadingClientSolutions">
+                <i class="fas fa-plus me-1"></i> Nouvelle solution
+              </button>
+            </div>
+
+            <div *ngIf="loadingClientSolutions" class="text-center py-4">
+              <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">Chargement...</span>
+              </div>
+              <p class="mt-2 text-muted">Chargement des solutions...</p>
+            </div>
+
+            <div *ngIf="!loadingClientSolutions">
+              <div *ngIf="clientSolutions.length === 0" class="text-center py-5">
+                <div class="mb-3">
+                  <i class="fas fa-cube fa-3x text-muted"></i>
+                </div>
+                <h5 class="text-muted mb-3">Aucune solution trouvée</h5>
+                <p class="text-muted mb-4">Ce client n'a pas encore de solutions associées.</p>
+                <button class="btn btn-primary" (click)="showAddClientSolution()">
+                  <i class="fas fa-plus me-1"></i> Ajouter une solution
+                </button>
+              </div>
+
+              <div *ngIf="clientSolutions.length > 0" class="solutions-list">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                  <div>
+                    <span class="badge bg-secondary">{{ clientSolutions.length }} solution(s)</span>
+                  </div>
+                </div>
+
+                <div class="table-responsive">
+                  <table class="table table-hover table-sm">
+                    <thead class="table-light">
+                      <tr>
+                        <th width="40%">Solution</th>
+                        <th width="10%" class="text-end">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr *ngFor="let clientSolution of clientSolutions">
+                        <td>
+                          <div class="d-flex align-items-center">
+                            <i class="fas fa-cube text-primary me-2"></i>
+                            <div>
+                              <strong>{{ clientSolution.solution.nom }}</strong>
+                            </div>
+                          </div>
+                        </td>
+                        <td class="text-end">
+                          <div class="btn-group btn-group-sm">
+                            <button class="btn btn-outline-warning" (click)="editClientSolution(clientSolution)"
+                              title="Modifier">
+                              <i class="fas fa-edit"></i>
+                            </button>
+                            <button class="btn btn-outline-danger"
+                              (click)="deleteClientSolution(clientSolution.publicId, clientSolution.solution.nom || '')"
+                              title="Supprimer">
+                              <i class="fas fa-trash"></i>
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ONGLET RÉPONDANTS -->
+          <div *ngIf="activeTab === 'repondants'" class="tab-pane active">
+            <div class="tab-header">
+              <h5>Gestion des répondants</h5>
+              <button class="btn btn-sm btn-primary" (click)="showAddRepondant()" *ngIf="!loadingRepondants">
+                <i class="fas fa-plus me-1"></i> Nouveau répondant
+              </button>
+              <button class="btn btn-sm btn-outline-secondary" (click)="loadClientRepondants(selectedClient!.publicId)"
+                [disabled]="loadingRepondants || !selectedClient">
+                <i class="fas fa-sync-alt me-1" [class.fa-spin]="loadingRepondants"></i>
+                Actualiser
+              </button>
+            </div>
+
+            <div *ngIf="loadingRepondants" class="text-center py-4">
+              <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">Chargement...</span>
+              </div>
+              <p class="mt-2 text-muted">Chargement des répondants...</p>
+            </div>
+
+            <div *ngIf="!loadingRepondants">
+              <div *ngIf="repondants.length === 0" class="text-center py-5">
+                <div class="mb-3">
+                  <i class="fas fa-headset fa-3x text-muted"></i>
+                </div>
+                <h5 class="text-muted mb-3">Aucun répondant trouvé</h5>
+                <p class="text-muted mb-4">Ce client n'a pas encore de répondants associés.</p>
+                <button class="btn btn-primary" (click)="showAddRepondant()">
+                  <i class="fas fa-plus me-1"></i> Ajouter un répondant
+                </button>
+              </div>
+
+              <div *ngIf="repondants.length > 0" class="repondants-list">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                  <div>
+                    <span class="badge bg-secondary">{{ repondants.length }} répondant(s)</span>
+                  </div>
+                </div>
+
+                <div class="table-responsive">
+                  <table class="table table-hover table-sm">
+                    <thead class="table-light">
+                      <tr>
+                        <th width="25%">Nom & Prénom</th>
+                        <th width="15%">Téléphone</th>
+                        <th width="20%">Email</th>
+                        <th width="20%">Poste</th>
+                        <th width="10%" class="text-end">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr *ngFor="let repondant of repondants">
+                        <td>
+                          <div class="d-flex align-items-center">
+                            <i class="fas fa-user text-primary me-2"></i>
+                            <div>
+                              <strong>{{ repondant.nom }} {{ repondant.prenom }}</strong>
+                            </div>
+                          </div>
+                        </td>
+                        <td>{{ repondant.telephone }}</td>
+                        <td>
+                          <a href="mailto:{{ repondant.email }}" class="text-primary">
+                            {{ repondant.email }}
+                          </a>
+                        </td>
+                        <td>{{ repondant.posteOccupe }}</td>
+                        <td class="text-end">
+                          <div class="btn-group btn-group-sm">
+                            <button class="btn btn-outline-warning" (click)="editRepondant(repondant)" title="Modifier">
+                              <i class="fas fa-edit"></i>
+                            </button>
+                            <button class="btn btn-outline-danger"
+                              (click)="deleteRepondant(repondant.publicId, repondant.nom, repondant.prenom)"
+                              title="Supprimer">
+                              <i class="fas fa-trash"></i>
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ONGLET SUPPORT -->
+          <div *ngIf="activeTab === 'support'" class="tab-pane active">
+            <div class="tab-header">
+              <div class="btn-group">
+                <button class="btn btn-sm btn-primary" (click)="openIntervenantModal()" *ngIf="!loadingIntervenants">
+                  <i class="fas fa-user-tie me-1"></i>
+                  Gérer les intervenants
+                </button>
+                <button class="btn btn-sm btn-outline-secondary"
+                  (click)="loadIntervenantsByClient(selectedClient!.publicId)"
+                  [disabled]="loadingIntervenants || !selectedClient">
+                  <i class="fas fa-sync-alt me-1" [class.fa-spin]="loadingIntervenants"></i>
+                  Actualiser
+                </button>
+              </div>
+            </div>
+
+            <div *ngIf="loadingIntervenants" class="text-center py-4">
+              <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">Chargement...</span>
+              </div>
+              <p class="mt-2 text-muted">Chargement des intervenants...</p>
+            </div>
+
+            <div *ngIf="!loadingIntervenants">
+              <div *ngIf="intervenants.length === 0" class="text-center py-5">
+                <div class="mb-3">
+                  <i class="fas fa-user-tie fa-3x text-muted"></i>
+                </div>
+                <h5 class="text-muted mb-3">Aucun intervenant assigné</h5>
+                <p class="text-muted mb-4">Aucun utilisateur Support n'est assigné à ce client.</p>
+                <div class="btn-group">
+                  <button class="btn btn-primary" (click)="openIntervenantModal()">
+                    <i class="fas fa-plus me-1"></i>
+                    Assigner des intervenants
+                  </button>
+                </div>
+              </div>
+
+              <div *ngIf="intervenants.length > 0" class="intervenants-list">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                  <div>
+                    <span class="badge bg-secondary">{{ intervenants.length }} intervenant(s)</span>
+                    <small *ngIf="selectedClient" class="text-muted ms-3">
+                      Filiale: {{ getClientFilialeName() }}
+                    </small>
+                  </div>
+                  <div class="btn-group">
+                    <button class="btn btn-sm btn-outline-primary" (click)="openIntervenantModal()">
+                      <i class="fas fa-edit me-1"></i>
+                      Modifier
+                    </button>
+                  </div>
+                </div>
+
+                <div class="intervenants-container">
+                  <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h6 class="mb-0">
+                      <i class="fas fa-users me-2 text-primary"></i>
+                      Liste des intervenants
+                      <span class="badge bg-primary ms-2">{{ intervenants.length }}</span>
+                    </h6>
+                  </div>
+
+                  <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                      <thead class="table-light">
+                        <tr>
+                          <th scope="col" style="width: 50px">#</th>
+                          <th scope="col">
+                            <i class="fas fa-user-tie me-2"></i>
+                            Nom complet
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr *ngFor="let intervenant of intervenants; let i = index">
+                          <td class="fw-light text-muted">{{ i + 1 }}</td>
+                          <td>
+                            <div class="d-flex align-items-center">
+                              <div>
+                                <strong class="d-block">{{ intervenant.fullName }}</strong>
+                              </div>
+                            </div>
+                          </td>
+                        </tr>
+                        <tr *ngIf="intervenants.length === 0">
+                          <td colspan="3" class="text-center py-5">
+                            <div class="empty-state">
+                              <i class="fas fa-user-slash fa-3x text-muted mb-3"></i>
+                              <h6 class="text-muted">Aucun intervenant assigné</h6>
+                              <p class="small text-muted mb-0">
+                                Cliquez sur "Gérer les intervenants" pour en ajouter
+                              </p>
+                            </div>
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ============ ONGLET PLANIFICATION (NOUVEAU) ============ -->
+          <div *ngIf="activeTab === 'planification'" class="tab-pane active">
+            <div class="tab-header">
+              <h5 class="mb-0">
+                <i class="fas fa-calendar-alt me-2"></i>
+                Planification des activités
+              </h5>
+              <button class="btn btn-sm btn-primary" (click)="openPrestationForm()" [disabled]="loadingPrestations">
+                <i class="fas fa-plus me-1"></i>
+                Nouvelle planification
+              </button>
+            </div>
+
+            <div *ngIf="loadingPrestations" class="text-center py-4">
+              <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">Chargement...</span>
+              </div>
+              <p class="mt-2 text-muted">Chargement des prestations...</p>
+            </div>
+
+            <div *ngIf="!loadingPrestations">
+              <div *ngIf="prestations.length === 0" class="text-center py-5">
+                <div class="mb-3">
+                  <i class="fas fa-calendar-times fa-3x text-muted"></i>
+                </div>
+                <h5 class="text-muted mb-3">Aucune activité planifiée</h5>
+                <p class="text-muted mb-4">Ce client n'a pas encore d'activités planifiées.</p>
+                <button class="btn btn-primary" (click)="openPrestationForm()">
+                  <i class="fas fa-plus me-1"></i>
+                  Planifier une activité
+                </button>
+              </div>
+
+              <div *ngIf="prestations.length > 0" class="prestations-list">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                  <div>
+                    <span class="badge bg-secondary">{{ prestations.length }} activité(s)</span>
+                  </div>
+                  <button class="btn btn-sm btn-outline-secondary" (click)="loadPrestationsByClient()">
+                    <i class="fas fa-sync-alt me-1"></i>
+                    Actualiser
+                  </button>
+                </div>
+
+                <div class="table-responsive">
+                  <table class="table table-hover table-sm">
+                    <thead class="table-light">
+                      <tr>
+                        <th>Description</th>
+                        <th>Agence</th>
+                        <th>Solution</th>
+                        <th>Solution</th>
+                        <th>Type</th>
+                        <th>Date début</th>
+                        <th>Date fin</th>
+                        <th>Statut</th>
+                        <th>Priorité</th> <!-- NOUVEAU -->
+                        <th>Planificateurs</th> <!-- NOUVEAU -->
+                        <th>Durée</th>
+                        <th class="text-end">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr *ngFor="let prestation of prestations">
+                        <td>
+                          <div class="fw-semibold">{{ prestation.libelle }}</div>
+                        </td>
+                        <td>{{ prestation.agence.nom || prestation.agence.libelle || 'N/A' }}</td>
+                        <td>{{ prestation.solution.nom || prestation.solution.libelle || 'N/A' }}</td>
+                        <td>{{ prestation.versionSolution || '-' }}</td>
+                        <td>
+                          <span class="badge bg-info">
+                            {{ prestation.typePrestation.libelle || 'Type inconnu' }}
+                          </span>
+                        </td>
+                        <td>{{ formatDateShort(prestation.dateDebut) }}</td>
+                        <td>{{ formatDateShort(prestation.dateFin) }}</td>
+                        <td>
+                          <span [class]="getPrestationStatusClass(prestation.statut)">
+                            {{ getPrestationStatusLabel(prestation.statut) }}
+                          </span>
+                          <span *ngIf="prestation.valide" class="ms-1 badge bg-success">
+                            <i class="fas fa-check-circle"></i> Validée
+                          </span>
+                        </td>
+                        <td>
+                          <span [class]="getPrioriteClass(prestation.priorite)">
+                            {{ getPrioriteLabel(prestation.priorite) }}
+                          </span>
+                        </td>
+
+                        <td>{{ prestation.planificateurs || '-' }}</td>
+                        <td>
+                          <span [class]="getDaysCountClass(prestation.dateDebut, prestation.dateFin)">
+                            {{ calculateDaysBetween(prestation.dateDebut, prestation.dateFin) }} jours
+                          </span>
+                        </td>
+                        <td class="text-end">
+                          <div class="btn-group btn-group-sm">
+                            <button class="btn btn-outline-info" (click)="viewPrestationDetails(prestation, $event)"
+                              title="Voir les détails">
+                              <i class="fas fa-eye"></i>
+                            </button>
+                            <button class="btn btn-outline-primary" (click)="openRapportModal(prestation, $event)"
+                              title="Ajouter un rapport" [disabled]="!prestation.valide">
+                              <i class="fas fa-file-alt"></i>
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ONGLET INFORMATIONS -->
+          <div *ngIf="activeTab === 'informations'" class="tab-pane active">
+            <h5>Informations du SFD/IMF</h5>
+            <div class="client-info-card">
+              <div class="info-row">
+                <span class="info-label">Nom du SFD/IMF :</span>
+                <span class="info-value">{{ selectedClient.nom }}</span>
+              </div>
+              <div class="info-row">
+                <span class="info-label">Téléphone :</span>
+                <span class="info-value">{{ selectedClient.telephone }}</span>
+              </div>
+              <div class="info-row">
+                <span class="info-label">Email :</span>
+                <span class="info-value">{{ selectedClient.email }}</span>
+              </div>
+              <div class="info-row">
+                <span class="info-label">Filiale :</span>
+                <span class="info-value">{{ selectedClient.filiale?.nom }}</span>
+              </div>
+              <div class="info-row">
+                <span class="info-label">Type :</span>
+                <span class="info-value">{{ selectedClient.centralise ? 'Centralisé' : 'Décentralisé' }}</span>
+              </div>
+              <div class="info-row">
+                <span class="info-label">Statut :</span>
+                <span class="info-value">
+                  <span [class]="getClientStatusClass(selectedClient)">
+                    {{ getClientStatus(selectedClient) }}
+                  </span>
+                  <button class="btn btn-sm btn-outline-warning ms-2" (click)="toggleClientActif(selectedClient)">
+                    <i class="fas fa-sync-alt"></i> Changer statut actif
+                  </button>
+                </span>
+              </div>
+              <div class="info-row">
+                <span class="info-label">Nombre d'agences :</span>
+                <span class="info-value">{{ selectedClient.nbreAgence }}</span>
+              </div>
+              <div class="info-row">
+                <span class="info-label">Agences enregistrées :</span>
+                <span class="info-value">{{ agences.length }}</span>
+              </div>
+              <div class="info-row">
+                <span class="info-label">Solutions enregistrées :</span>
+                <span class="info-value">{{ clientSolutions.length }}</span>
+              </div>
+              <div class="info-row">
+                <span class="info-label">Répondants enregistrés :</span>
+                <span class="info-value">{{ repondants.length }}</span>
+              </div>
+              <div class="info-row">
+                <span class="info-label">Intervenants Support :</span>
+                <span class="info-value">{{ intervenants.length }}</span>
+              </div>
+              <div class="info-row">
+                <span class="info-label">Date de création :</span>
+                <span class="info-value">{{ formatDate(selectedClient.createdAt) }}</span>
+              </div>
+              <div class="info-row" *ngIf="selectedClient.updatedAt">
+                <span class="info-label">Dernière modification :</span>
+                <span class="info-value">{{ formatDate(selectedClient.updatedAt) }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ MODAL CLIENT ============ -->
+  <div class="modal-overlay" *ngIf="showAddForm">
+    <div class="modal-container">
+      <div class="modal-header">
+        <h3 class="modal-title">
+          <i class="fas" [class.fa-edit]="isEditing" [class.fa-user-plus]="!isEditing" class="me-2"></i>
+          {{ isEditing ? 'Modifier le SFD/IMF' : 'Nouveau SFD/IMF' }}
+        </h3>
+        <button class="btn-close" (click)="cancelForm()" [disabled]="saving">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+
+      <form [formGroup]="clientForm" (ngSubmit)="saveClient()" class="modal-form">
+        <div class="form-group">
+          <label for="nom" class="form-label">
+            <i class="fas fa-signature me-1"></i>
+            Nom du SFD/IMF <span class="text-danger">*</span>
+          </label>
+          <input type="text" id="nom" formControlName="nom" class="form-control" placeholder="Entrez le nom du client"
+            [ngClass]="{'is-invalid': f['nom'].invalid && (f['nom'].dirty || f['nom'].touched)}" [disabled]="saving">
+          <div *ngIf="f['nom'].invalid && (f['nom'].dirty || f['nom'].touched)" class="invalid-feedback">
+            <div *ngIf="f['nom'].errors?.['required']">
+              <i class="fas fa-exclamation-circle me-1"></i> Le nom est requis
+            </div>
+            <div *ngIf="f['nom'].errors?.['minlength']">
+              <i class="fas fa-exclamation-circle me-1"></i> Minimum 2 caractères
+            </div>
+            <div *ngIf="f['nom'].errors?.['maxlength']">
+              <i class="fas fa-exclamation-circle me-1"></i> Maximum 300 caractères
+            </div>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="col-md-6">
+            <div class="form-group">
+              <label for="telephone" class="form-label">
+                <i class="fas fa-phone me-1"></i>
+                Téléphone <span class="text-danger">*</span>
+              </label>
+              <input type="tel" id="telephone" formControlName="telephone" class="form-control"
+                placeholder="Ex: +33 1 23 45 67 89 / 06 12 34 56 78"
+                [ngClass]="{'is-invalid': f['telephone'].invalid && (f['telephone'].dirty || f['telephone'].touched)}"
+                [disabled]="saving">
+              <div *ngIf="f['telephone'].invalid && (f['telephone'].dirty || f['telephone'].touched)"
+                class="invalid-feedback">
+                <div *ngIf="f['telephone'].errors?.['required']">
+                  <i class="fas fa-exclamation-circle me-1"></i> Le téléphone est requis
+                </div>
+                <div *ngIf="f['telephone'].errors?.['pattern']">
+                  <i class="fas fa-exclamation-circle me-1"></i> Format de téléphone invalide
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="form-group">
+              <label for="email" class="form-label">
+                <i class="fas fa-envelope me-1"></i>
+                Email <span class="text-danger">*</span>
+              </label>
+              <input type="email" id="email" formControlName="email" class="form-control"
+                placeholder="exemple@domaine.com"
+                [ngClass]="{'is-invalid': f['email'].invalid && (f['email'].dirty || f['email'].touched)}"
+                [disabled]="saving">
+              <div *ngIf="f['email'].invalid && (f['email'].dirty || f['email'].touched)" class="invalid-feedback">
+                <div *ngIf="f['email'].errors?.['required']">
+                  <i class="fas fa-exclamation-circle me-1"></i> L'email est requis
+                </div>
+                <div *ngIf="f['email'].errors?.['email']">
+                  <i class="fas fa-exclamation-circle me-1"></i> Format d'email invalide
+                </div>
+                <div *ngIf="f['email'].errors?.['maxlength']">
+                  <i class="fas fa-exclamation-circle me-1"></i> Maximum 50 caractères
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="col-md-6">
+            <div class="form-group">
+              <label for="filialePublicId" class="form-label">
+                <i class="fas fa-building me-1"></i>
+                Filiale <span class="text-danger">*</span>
+              </label>
+
+              <div *ngIf="isCE() && getFilteredFiliales().length === 1" class="ce-filiale-readonly">
+                <div class="input-group">
+                  <input type="text" class="form-control bg-light" [value]="getFilteredFiliales()[0].nom" readonly
+                    style="cursor: not-allowed;">
+                  <span class="input-group-text">
+                    <i class="fas fa-lock text-muted"></i>
+                  </span>
+                </div>
+                <input type="hidden" formControlName="filialePublicId" [value]="getFilteredFiliales()[0].publicId">
+              </div>
+
+              <select *ngIf="!isCE() || getFilteredFiliales().length > 1" id="filialePublicId"
+                formControlName="filialePublicId" class="form-select" [ngClass]="{'is-invalid': f['filialePublicId'].invalid && (f['filialePublicId'].dirty || f['filialePublicId'].touched),
+                            'bg-light readonly-select': isCE()}" [attr.readonly]="isCE() ? 'readonly' : null"
+                [attr.disabled]="(loadingFiliales || saving) ? 'disabled' : null">
+                <option value="">
+                  {{ loadingFiliales ? 'Chargement des filiales...' : 'Sélectionnez une filiale' }}
+                </option>
+                <option *ngFor="let filiale of getFilteredFiliales()" [value]="filiale.publicId">
+                  {{ filiale.nom }}
+                  <span *ngIf="isCE() && filiale.nom === authService.getUserFilialeNom()" class="text-muted">
+                    (Votre filiale)
+                  </span>
+                </option>
+              </select>
+
+              <div *ngIf="f['filialePublicId'].invalid && (f['filialePublicId'].dirty || f['filialePublicId'].touched)"
+                class="invalid-feedback">
+                <i class="fas fa-exclamation-circle me-1"></i> La filiale est requise
+              </div>
+              <div *ngIf="loadingFiliales" class="text-info small mt-1">
+                <i class="fas fa-spinner fa-spin me-1"></i> Chargement des filiales...
+              </div>
+
+              <div *ngIf="isCE() && getFilteredFiliales().length > 0" class="form-text text-info mt-1 small">
+                <i class="fas fa-info-circle me-1"></i>
+                Vous êtes limité à la filiale <strong>{{ authService.getUserFilialeNom() }}</strong>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">
+            <i class="fas fa-sitemap me-1"></i>
+            Type de gestion
+          </label>
+          <div class="checkbox-group">
+            <div class="form-check">
+              <input type="checkbox" id="centralise" formControlName="centralise" class="form-check-input"
+                [disabled]="saving">
+              <label class="form-check-label" for="centralise">
+                SFD/IMF centralisé
+              </label>
+            </div>
+            <small class="form-text text-muted">
+              Cochez cette case si le SFD/IMF est géré de manière centralisée
+            </small>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <div class="checkbox-group">
+            <div class="form-check">
+              <input type="checkbox" id="actif" formControlName="actif" class="form-check-input" [disabled]="saving">
+              <label class="form-check-label" for="actif">
+                Client actif
+              </label>
+            </div>
+            <small class="form-text text-muted">
+              Décochez pour désactiver ce client
+            </small>
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" (click)="cancelForm()" [disabled]="saving">
+            <i class="fas fa-times me-2"></i>
+            Annuler
+          </button>
+          <button type="submit" class="btn" [class.btn-success]="!isEditing" [class.btn-warning]="isEditing"
+            [disabled]="clientForm.invalid || saving || loadingFiliales">
+            <span *ngIf="saving" class="spinner-border spinner-border-sm me-2"></span>
+            {{ saving ? 'Enregistrement...' : (isEditing ? 'Mettre à jour' : 'Sauvegarder') }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ============ MODAL INTERVENANTS ============ -->
+  <div class="modal-overlay" *ngIf="showIntervenantModal">
+    <div class="modal-container">
+      <div class="modal-header">
+        <h3 class="modal-title">
+          <i class="fas fa-user-tie me-2"></i>
+          Gestion des intervenants Support
+        </h3>
+        <button class="btn-close" (click)="closeIntervenantModal()" [disabled]="savingIntervenants">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <div class="mb-4">
+          <div class="alert alert-info">
+            <i class="fas fa-info-circle me-2"></i>
+            Sélectionnez les intervenants Support pour le client
+            <strong>{{ selectedClient?.nom }}</strong>
+            <div *ngIf="selectedClient?.filiale" class="mt-1">
+              Filiale: <strong>{{ getClientFilialeName() }}</strong>
+            </div>
+          </div>
+
+          
+        </div>
+
+        <div *ngIf="loadingIntervenants || loadingSupportUsers" class="text-center py-4">
+          <div class="spinner-border text-primary" role="status">
+            <span class="visually-hidden">Chargement...</span>
+          </div>
+          <p class="mt-2">Chargement des intervenants...</p>
+        </div>
+
+        <div *ngIf="!loadingIntervenants && !loadingSupportUsers" class="intervenant-selection">
+          <div class="mb-3">
+            <label class="form-label fw-bold">
+              <i class="fas fa-users me-1"></i>
+              Utilisateurs Support disponibles
+              <span class="text-muted">({{ filteredSupportUsers.length }} disponibles)</span>
+            </label>
+
+            <div *ngIf="filteredSupportUsers.length === 0" class="alert alert-warning">
+              <i class="fas fa-exclamation-triangle me-2"></i>
+              Aucun utilisateur Support disponible pour cette filiale.
+              <div class="small mt-1">
+                <strong>Rôles autorisés:</strong> SUPPORT, CE, DSL, DGAP
+              </div>
+            </div>
+
+            <div *ngIf="filteredSupportUsers.length > 0" class="users-list-container">
+              <div class="form-check-group">
+                <div *ngFor="let user of filteredSupportUsers" class="user-item"
+                  [class.selected]="isIntervenantSelected(user)">
+                  <div class="form-check">
+                    <input type="checkbox" class="form-check-input" [id]="'user-' + user.publicId"
+                      [checked]="isIntervenantSelected(user)" (change)="toggleIntervenantSelection(user)">
+                    <label class="form-check-label w-100" [for]="'user-' + user.publicId">
+                      <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                          <strong>{{ user.fullName }}</strong>
+                          <div class="small text-muted">
+                            {{ user.email }}
+                          </div>
+                        </div>
+                        <div class="text-end">
+                          <span class="badge bg-info">{{ getRoleDisplay(user.role) }}</span>
+                          <div class="small text-muted">
+                            {{ getUserFilialeDisplay(user) }}
+                          </div>
+                        </div>
+                      </div>
+                    </label>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div *ngIf="selectedIntervenants.length > 0" class="mb-4">
+            <label class="form-label fw-bold">
+              <i class="fas fa-check-circle me-1 text-success"></i>
+              Intervenants sélectionnés
+              <span class="badge bg-success ms-2">{{ selectedIntervenants.length }}</span>
+            </label>
+
+            <div class="selected-intervenants-list">
+              <div *ngFor="let fullName of selectedIntervenants" class="selected-user">
+                <div class="d-flex justify-content-between align-items-center p-2 border rounded mb-2">
+                  <div>
+                    <i class="fas fa-user-tie text-primary me-2"></i>
+                    <strong>{{ fullName }}</strong>
+                    <div class="small text-muted">
+                      {{ getIntervenantEmail(fullName) }}
+                    </div>
+                    <div class="small">
+                      <span class="badge bg-light text-dark">{{ getIntervenantRole(fullName) }}</span>
+                    </div>
+                  </div>
+                  <button class="btn btn-sm btn-outline-danger" (click)="removeIntervenantSelection(fullName)"
+                    title="Retirer">
+                    <i class="fas fa-times"></i>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="row mb-4">
+            <div class="col-md-6">
+              <div class="stat-card">
+                <div class="stat-icon text-primary">
+                  <i class="fas fa-user-check"></i>
+                </div>
+                <div class="stat-content">
+                  <h5 class="stat-value">{{ selectedIntervenants.length }}</h5>
+                  <p class="stat-label">Sélectionné(s)</p>
+                </div>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="stat-card">
+                <div class="stat-icon text-info">
+                  <i class="fas fa-users"></i>
+                </div>
+                <div class="stat-content">
+                  <h5 class="stat-value">{{ filteredSupportUsers.length }}</h5>
+                  <p class="stat-label">Disponible(s)</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="closeIntervenantModal()"
+          [disabled]="savingIntervenants">
+          <i class="fas fa-times me-2"></i>
+          Annuler
+        </button>
+        <button type="button" class="btn btn-primary" (click)="saveIntervenantsModal()"
+          [disabled]="savingIntervenants || loadingIntervenants || selectedIntervenants.length === 0">
+          <span *ngIf="savingIntervenants" class="spinner-border spinner-border-sm me-2"></span>
+          <i *ngIf="!savingIntervenants" class="fas fa-save me-2"></i>
+          {{ savingIntervenants ? 'Enregistrement...' : 'Enregistrer les intervenants' }}
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ MODAL AGENCE ============ -->
+  <div class="modal-overlay" *ngIf="showAgenceForm">
+    <div class="modal-container">
+      <div class="modal-header">
+        <h3 class="modal-title">
+          <i class="fas" [class.fa-edit]="editingAgence" [class.fa-store]="!editingAgence" class="me-2"></i>
+          {{ editingAgence ? 'Modifier l\'agence' : 'Nouvelle agence' }}
+        </h3>
+        <button class="btn-close" (click)="cancelAgenceForm()" [disabled]="savingAgence">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+
+      <form [formGroup]="agenceForm" (ngSubmit)="saveAgence()" class="modal-form">
+        <div class="form-group">
+          <label for="agenceNom" class="form-label">
+            <i class="fas fa-signature me-1"></i>
+            Nom de l'agence <span class="text-danger">*</span>
+          </label>
+          <input type="text" id="agenceNom" formControlName="nom" class="form-control"
+            placeholder="Entrez le nom de l'agence"
+            [ngClass]="{'is-invalid': af['nom'].invalid && (af['nom'].dirty || af['nom'].touched)}"
+            [disabled]="savingAgence">
+          <div *ngIf="af['nom'].invalid && (af['nom'].dirty || af['nom'].touched)" class="invalid-feedback">
+            <div *ngIf="af['nom'].errors?.['required']">
+              <i class="fas fa-exclamation-circle me-1"></i> Le nom est requis
+            </div>
+            <div *ngIf="af['nom'].errors?.['minlength']">
+              <i class="fas fa-exclamation-circle me-1"></i> Minimum 2 caractères
+            </div>
+            <div *ngIf="af['nom'].errors?.['maxlength']">
+              <i class="fas fa-exclamation-circle me-1"></i> Maximum 300 caractères
+            </div>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="col-md-6">
+  <div class="form-group">
+    <label for="agenceTelephone" class="form-label">
+      <i class="fas fa-phone me-1"></i>
+      Téléphone <span class="text-danger">*</span>
+      <small class="text-muted ms-2">(Multiples numéros séparés par /)</small>
+    </label>
+    <input type="text" 
+           id="agenceTelephone" 
+           formControlName="telephone" 
+           class="form-control"
+           placeholder="Ex: +33 1 23 45 67 89 / +33 6 12 34 56 78"
+           [ngClass]="{'is-invalid': af['telephone'].invalid && (af['telephone'].dirty || af['telephone'].touched)}"
+           [disabled]="savingAgence">
+    <div *ngIf="af['telephone'].invalid && (af['telephone'].dirty || af['telephone'].touched)"
+         class="invalid-feedback">
+      <div *ngIf="af['telephone'].errors?.['required']">
+        <i class="fas fa-exclamation-circle me-1"></i> Au moins un numéro de téléphone est requis
+      </div>
+      <div *ngIf="af['telephone'].errors?.['pattern']">
+        <i class="fas fa-exclamation-circle me-1"></i> Format invalide. Chaque numéro doit contenir au moins 8 chiffres. Formats acceptés: +33 1 23 45 67 89, 01 23 45 67 89, 0123456789
+      </div>
+    </div>
+    <small class="form-text text-muted">
+      <i class="fas fa-info-circle me-1"></i>
+      Séparez plusieurs numéros par un slash (/) : +33 1 23 45 67 89 / +33 6 12 34 56 78
+    </small>
+  </div>
+</div>
+          <div class="col-md-6">
+            <div class="form-group">
+              <label for="agenceEmail" class="form-label">
+                <i class="fas fa-envelope me-1"></i>
+                Email <span class="text-danger">*</span>
+              </label>
+              <input type="email" id="agenceEmail" formControlName="email" class="form-control"
+                placeholder="exemple@domaine.com"
+                [ngClass]="{'is-invalid': af['email'].invalid && (af['email'].dirty || af['email'].touched)}"
+                [disabled]="savingAgence">
+              <div *ngIf="af['email'].invalid && (af['email'].dirty || af['email'].touched)" class="invalid-feedback">
+                <div *ngIf="af['email'].errors?.['required']">
+                  <i class="fas fa-exclamation-circle me-1"></i> L'email est requis
+                </div>
+                <div *ngIf="af['email'].errors?.['email']">
+                  <i class="fas fa-exclamation-circle me-1"></i> Format d'email invalide
+                </div>
+                <div *ngIf="af['email'].errors?.['maxlength']">
+                  <i class="fas fa-exclamation-circle me-1"></i> Maximum 50 caractères
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="agenceVille" class="form-label">
+            <i class="fas fa-city me-1"></i>
+            Ville <span class="text-danger">*</span>
+          </label>
+          <select id="agenceVille" formControlName="villePublicId" class="form-select"
+            [ngClass]="{'is-invalid': af['villePublicId'].invalid && (af['villePublicId'].dirty || af['villePublicId'].touched)}"
+            [disabled]="loadingVilles || savingAgence">
+            <option value="" disabled selected>
+              {{ loadingVilles ? 'Chargement des villes...' : 'Sélectionnez une ville' }}
+            </option>
+            <option *ngFor="let ville of villes" [value]="ville.publicId">
+              {{ ville.libelle }}
+            </option>
+          </select>
+          <div *ngIf="af['villePublicId'].invalid && (af['villePublicId'].dirty || af['villePublicId'].touched)"
+            class="invalid-feedback">
+            <i class="fas fa-exclamation-circle me-1"></i> La ville est requise
+          </div>
+          <div *ngIf="loadingVilles" class="text-info small mt-1">
+            <i class="fas fa-spinner fa-spin me-1"></i> Chargement des villes...
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="dateCreationAgence" class="form-label">
+            Date de création <span class="text-danger">*</span>
+          </label>
+          <input type="date" id="dateCreationAgence" formControlName="dateCreationAgence" class="form-control"
+            [ngClass]="{
+              'is-invalid': agenceForm.get('dateCreationAgence')?.invalid && 
+                          (agenceForm.get('dateCreationAgence')?.dirty || 
+                          agenceForm.get('dateCreationAgence')?.touched)
+            }" [max]="maxDate" required>
+          <div *ngIf="agenceForm.get('dateCreationAgence')?.invalid && 
+                      (agenceForm.get('dateCreationAgence')?.dirty || 
+                      agenceForm.get('dateCreationAgence')?.touched)" class="invalid-feedback">
+            <div *ngIf="agenceForm.get('dateCreationAgence')?.errors?.['required']">
+              La date de création est obligatoire
+            </div>
+            <div *ngIf="agenceForm.get('dateCreationAgence')?.errors?.['max']">
+              La date ne peut pas être dans le futur
+            </div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">
+            <i class="fas fa-flag me-1"></i>
+            Statut de l'agence
+          </label>
+          <div class="checkbox-group">
+            <div class="form-check">
+              <input type="checkbox" id="agenceSiege" formControlName="siege" class="form-check-input"
+                [disabled]="savingAgence">
+              <label class="form-check-label" for="agenceSiege">
+                Définir comme siège social
+              </label>
+            </div>
+            <small class="form-text text-muted">
+              Cochez cette case si cette agence est le siège social du client
+            </small>
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" (click)="cancelAgenceForm()" [disabled]="savingAgence">
+            <i class="fas fa-times me-2"></i>
+            Annuler
+          </button>
+          <button type="submit" class="btn btn-primary" [disabled]="agenceForm.invalid || savingAgence">
+            <span *ngIf="savingAgence" class="spinner-border spinner-border-sm me-2"></span>
+            {{ savingAgence ? 'Enregistrement...' : (editingAgence ? 'Mettre à jour' : 'Sauvegarder') }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ============ MODAL SOLUTION CLIENT ============ -->
+  <div class="modal-overlay" *ngIf="showClientSolutionForm">
+    <div class="modal-container">
+      <div class="modal-header">
+        <h3 class="modal-title">
+          <i class="fas" [class.fa-edit]="editingClientSolution" [class.fa-cube]="!editingClientSolution"
+            class="me-2"></i>
+          {{ editingClientSolution ? 'Modifier la solution' : 'Associer une solution' }}
+        </h3>
+        <button class="btn-close" (click)="cancelClientSolutionForm()" [disabled]="savingClientSolution">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+
+      <form [formGroup]="clientSolutionForm" (ngSubmit)="saveClientSolution()" class="modal-form">
+        <div class="form-group">
+          <label for="solutionPublicId" class="form-label">
+            <i class="fas fa-cube me-1"></i>
+            Solution <span class="text-danger">*</span>
+          </label>
+          <select id="solutionPublicId" formControlName="solutionPublicId" class="form-select"
+            [ngClass]="{'is-invalid': csf['solutionPublicId'].invalid && (csf['solutionPublicId'].dirty || csf['solutionPublicId'].touched)}"
+            [disabled]="savingClientSolution">
+            <option value="" disabled selected>Sélectionnez une solution</option>
+            <option *ngFor="let solution of solutions" [value]="solution.publicId">
+              {{ solution.nom }}
+            </option>
+          </select>
+          <div
+            *ngIf="csf['solutionPublicId'].invalid && (csf['solutionPublicId'].dirty || csf['solutionPublicId'].touched)"
+            class="invalid-feedback">
+            <i class="fas fa-exclamation-circle me-1"></i> La solution est requise
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" (click)="cancelClientSolutionForm()"
+            [disabled]="savingClientSolution">
+            <i class="fas fa-times me-2"></i>
+            Annuler
+          </button>
+          <button type="submit" class="btn btn-primary" [disabled]="clientSolutionForm.invalid || savingClientSolution">
+            <span *ngIf="savingClientSolution" class="spinner-border spinner-border-sm me-2"></span>
+            {{ savingClientSolution ? 'Enregistrement...' : (editingClientSolution ? 'Mettre à jour' : 'Associer') }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ============ MODAL RÉPONDANT ============ -->
+  <div class="modal-overlay" *ngIf="showRepondantForm">
+    <div class="modal-container">
+      <div class="modal-header">
+        <h3 class="modal-title">
+          <i class="fas" [class.fa-edit]="editingRepondant" [class.fa-user-tie]="!editingRepondant" class="me-2"></i>
+          {{ editingRepondant ? 'Modifier le répondant' : 'Nouveau répondant' }}
+        </h3>
+        <button class="btn-close" (click)="cancelRepondantForm()" [disabled]="savingRepondant">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+
+      <form [formGroup]="repondantForm" (ngSubmit)="saveRepondant()" class="modal-form">
+        <div class="row">
+          <div class="col-md-6">
+            <div class="form-group">
+              <label for="repondantNom" class="form-label">
+                <i class="fas fa-user me-1"></i>
+                Nom <span class="text-danger">*</span>
+              </label>
+              <input type="text" id="repondantNom" formControlName="nom" class="form-control"
+                placeholder="Entrez le nom"
+                [ngClass]="{'is-invalid': rf['nom'].invalid && (rf['nom'].dirty || rf['nom'].touched)}"
+                [disabled]="savingRepondant">
+              <div *ngIf="rf['nom'].invalid && (rf['nom'].dirty || rf['nom'].touched)" class="invalid-feedback">
+                <div *ngIf="rf['nom'].errors?.['required']">
+                  <i class="fas fa-exclamation-circle me-1"></i> Le nom est requis
+                </div>
+                <div *ngIf="rf['nom'].errors?.['minlength']">
+                  <i class="fas fa-exclamation-circle me-1"></i> Minimum 2 caractères
+                </div>
+                <div *ngIf="rf['nom'].errors?.['maxlength']">
+                  <i class="fas fa-exclamation-circle me-1"></i> Maximum 100 caractères
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="form-group">
+              <label for="repondantPrenom" class="form-label">
+                <i class="fas fa-user me-1"></i>
+                Prénom <span class="text-danger">*</span>
+              </label>
+              <input type="text" id="repondantPrenom" formControlName="prenom" class="form-control"
+                placeholder="Entrez le prénom"
+                [ngClass]="{'is-invalid': rf['prenom'].invalid && (rf['prenom'].dirty || rf['prenom'].touched)}"
+                [disabled]="savingRepondant">
+              <div *ngIf="rf['prenom'].invalid && (rf['prenom'].dirty || rf['prenom'].touched)"
+                class="invalid-feedback">
+                <div *ngIf="rf['prenom'].errors?.['required']">
+                  <i class="fas fa-exclamation-circle me-1"></i> Le prénom est requis
+                </div>
+                <div *ngIf="rf['prenom'].errors?.['minlength']">
+                  <i class="fas fa-exclamation-circle me-1"></i> Minimum 2 caractères
+                </div>
+                <div *ngIf="rf['prenom'].errors?.['maxlength']">
+                  <i class="fas fa-exclamation-circle me-1"></i> Maximum 100 caractères
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="col-md-6">
+            <div class="form-group">
+              <label for="repondantTelephone" class="form-label">
+                <i class="fas fa-phone me-1"></i>
+                Téléphone <span class="text-danger">*</span>
+              </label>
+              <input type="tel" id="repondantTelephone" formControlName="telephone" class="form-control"
+                placeholder="Ex: +33 1 23 45 67 89"
+                [ngClass]="{'is-invalid': rf['telephone'].invalid && (rf['telephone'].dirty || rf['telephone'].touched)}"
+                [disabled]="savingRepondant">
+              <div *ngIf="rf['telephone'].invalid && (rf['telephone'].dirty || rf['telephone'].touched)"
+                class="invalid-feedback">
+                <div *ngIf="rf['telephone'].errors?.['required']">
+                  <i class="fas fa-exclamation-circle me-1"></i> Le téléphone est requis
+                </div>
+                <div *ngIf="rf['telephone'].errors?.['pattern']">
+                  <i class="fas fa-exclamation-circle me-1"></i> Format de téléphone invalide
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="form-group">
+              <label for="repondantPoste" class="form-label">
+                <i class="fas fa-briefcase me-1"></i>
+                Poste occupé <span class="text-danger">*</span>
+              </label>
+              <input type="text" id="repondantPoste" formControlName="posteOccupe" class="form-control"
+                placeholder="Ex: Responsable support"
+                [ngClass]="{'is-invalid': rf['posteOccupe'].invalid && (rf['posteOccupe'].dirty || rf['posteOccupe'].touched)}"
+                [disabled]="savingRepondant">
+              <div *ngIf="rf['posteOccupe'].invalid && (rf['posteOccupe'].dirty || rf['posteOccupe'].touched)"
+                class="invalid-feedback">
+                <div *ngIf="rf['posteOccupe'].errors?.['required']">
+                  <i class="fas fa-exclamation-circle me-1"></i> Le poste est requis
+                </div>
+                <div *ngIf="rf['posteOccupe'].errors?.['minlength']">
+                  <i class="fas fa-exclamation-circle me-1"></i> Minimum 2 caractères
+                </div>
+                <div *ngIf="rf['posteOccupe'].errors?.['maxlength']">
+                  <i class="fas fa-exclamation-circle me-1"></i> Maximum 100 caractères
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="col-md-6">
+            <div class="form-group">
+              <label for="repondantEmail" class="form-label">
+                <i class="fas fa-envelope me-1"></i>
+                Email <span class="text-danger">*</span>
+              </label>
+              <input type="email" id="repondantEmail" formControlName="email" class="form-control"
+                placeholder="exemple@domaine.com"
+                [ngClass]="{'is-invalid': rf['email'].invalid && (rf['email'].dirty || rf['email'].touched)}"
+                [disabled]="savingRepondant">
+              <div *ngIf="rf['email'].invalid && (rf['email'].dirty || rf['email'].touched)" class="invalid-feedback">
+                <div *ngIf="rf['email'].errors?.['required']">
+                  <i class="fas fa-exclamation-circle me-1"></i> L'email est requis
+                </div>
+                <div *ngIf="rf['email'].errors?.['email']">
+                  <i class="fas fa-exclamation-circle me-1"></i> Format d'email invalide
+                </div>
+                <div *ngIf="rf['email'].errors?.['maxlength']">
+                  <i class="fas fa-exclamation-circle me-1"></i> Maximum 50 caractères
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="form-group">
+              <label class="form-label">
+                <i class="fas fa-toggle-on me-1"></i>
+                Statut
+              </label>
+              <div class="checkbox-group">
+                <div class="form-check">
+                  <input type="checkbox" id="repondantActif" formControlName="actif" class="form-check-input"
+                    [disabled]="savingRepondant">
+                  <label class="form-check-label" for="repondantActif">
+                    Actif
+                  </label>
+                </div>
+                <small class="form-text text-muted">
+                  Décochez pour désactiver le répondant
+                </small>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" (click)="cancelRepondantForm()" [disabled]="savingRepondant">
+            <i class="fas fa-times me-2"></i>
+            Annuler
+          </button>
+          <button type="submit" class="btn btn-primary" [disabled]="repondantForm.invalid || savingRepondant">
+            <span *ngIf="savingRepondant" class="spinner-border spinner-border-sm me-2"></span>
+            {{ savingRepondant ? 'Enregistrement...' : (editingRepondant ? 'Mettre à jour' : 'Sauvegarder') }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ============ MODAL PLANIFICATION (NOUVEAU) ============ -->
+  <div class="modal-overlay" *ngIf="showPrestationForm">
+    <div class="modal-container modal-lg">
+      <div class="modal-header">
+        <h3 class="modal-title">
+          <i class="fas fa-calendar-plus me-2"></i>
+          Planifier une activité
+        </h3>
+        <button class="btn-close" (click)="closePrestationForm()" [disabled]="isCreatingPrestation">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <form [formGroup]="prestationForm">
+          <div class="row g-3 mb-4">
+            <div class="col-md-8">
+              <label class="form-label fw-semibold">
+                <i class="fas fa-tag me-1"></i>
+                Description de l'activité <span class="text-danger">*</span>
+              </label>
+              <input type="text" class="form-control" formControlName="libelle"
+                placeholder="Ex: Formation à la solution X"
+                [class.is-invalid]="pf['libelle'].invalid && (pf['libelle'].dirty || pf['libelle'].touched)">
+              <div *ngIf="pf['libelle'].invalid && (pf['libelle'].dirty || pf['libelle'].touched)"
+                class="invalid-feedback">
+                <div *ngIf="pf['libelle'].errors?.['required']">
+                  Le libellé est requis
+                </div>
+                <div *ngIf="pf['libelle'].errors?.['maxlength']">
+                  Maximum 300 caractères
+                </div>
+              </div>
+            </div>
+
+            <div class="col-md-4">
+              <label class="form-label fw-semibold">
+                <i class="fas fa-tasks me-1"></i>
+                Type d'activité <span class="text-danger">*</span>
+              </label>
+              <select class="form-select" formControlName="typePrestationId"
+                [class.is-invalid]="pf['typePrestationId'].invalid && (pf['typePrestationId'].dirty || pf['typePrestationId'].touched)">
+                <option value="">Sélectionnez</option>
+                <option *ngFor="let type of typePrestations" [value]="type.publicId">
+                  {{ type.libelle }}
+                </option>
+              </select>
+              <div
+                *ngIf="pf['typePrestationId'].invalid && (pf['typePrestationId'].dirty || pf['typePrestationId'].touched)"
+                class="invalid-feedback">
+                Le type d'activité est requis
+              </div>
+            </div>
+
+            <!-- NOUVEAUX CHAMPS - AU NIVEAU PRINCIPAL -->
+            <div class="col-md-6">
+              <label for="versionSolution" class="form-label">Version Solution</label>
+              <input type="text" class="form-control" id="versionSolution" formControlName="versionSolution"
+                placeholder="Ex: v1.0.0">
+            </div>
+            <!-- Priorité -->
+            <div class="col-md-6">
+              <label for="priorite" class="form-label">Priorité *</label>
+              <select class="form-select" id="priorite" formControlName="priorite">
+                <option value="NON_URGENT">Normale</option>
+                <option value="URGENT">Urgente</option>
+              </select>
+            </div>
+            <!-- Planificateurs -->
+            <div class="col-md-6">
+              <label for="planificateurs" class="form-label">Planificateurs</label>
+              <input type="text" class="form-control" id="planificateurs" formControlName="planificateurs"
+                placeholder="Noms séparés par des virgules">
+              <small class="text-muted">Ex: Jean, Marie, Pierre</small>
+            </div>
+
+
+          </div>
+        </form>
+
+        <div class="card border mb-4">
+          <div class="card-header bg-light py-2">
+            <h6 class="mb-0">
+              <i class="fas fa-cart-plus me-2"></i>
+              Ajouter au panier
+            </h6>
+          </div>
+          <div class="card-body">
+            <div class="row g-3">
+              <div class="col-md-5">
+                <label class="form-label fw-semibold">
+                  <i class="fas fa-store me-1"></i>
+                  Agence <span class="text-danger">*</span>
+                </label>
+                <select class="form-select" [(ngModel)]="formPanierItem.agenceId">
+                  <option value="">Sélectionnez une agence</option>
+                  <option *ngFor="let agence of filteredPrestationAgences" [value]="agence.publicId">
+                    {{ agence.nom }}
+                  </option>
+                </select>
+                <div *ngIf="filteredPrestationAgences.length === 0" class="form-text text-warning">
+                  <i class="fas fa-exclamation-triangle me-1"></i>
+                  Aucune agence pour ce client
+                </div>
+              </div>
+
+              <div class="col-md-5">
+                <label class="form-label fw-semibold">
+                  <i class="fas fa-cube me-1"></i>
+                  Solution <span class="text-danger">*</span>
+                </label>
+                <select class="form-select" [(ngModel)]="formPanierItem.solutionId">
+                  <option value="">Sélectionnez une solution</option>
+                  <option *ngFor="let solution of filteredPrestationSolutions" [value]="solution.publicId">
+                    {{ solution.nom }}
+                  </option>
+                </select>
+                <div *ngIf="filteredPrestationSolutions.length === 0" class="form-text text-warning">
+                  <i class="fas fa-exclamation-triangle me-1"></i>
+                  Aucune solution pour ce client
+                </div>
+              </div>
+
+              <div class="col-md-2 d-flex align-items-end">
+                <button class="btn btn-outline-primary w-100" (click)="ajouterAuPanier()"
+                  [disabled]="!formPanierItem.agenceId || !formPanierItem.solutionId || !formPanierItem.dateDebut">
+                  <i class="fas fa-plus me-1"></i>
+                  Ajouter
+                </button>
+              </div>
+            </div>
+
+            <div class="row g-3 mt-2">
+              <div class="col-md-5">
+                <label class="form-label fw-semibold">
+                  <i class="fas fa-calendar me-1"></i>
+                  Date de début <span class="text-danger">*</span>
+                </label>
+                <input type="date" class="form-control" [(ngModel)]="formPanierItem.dateDebut" [max]="maxDate">
+              </div>
+
+              <div class="col-md-5">
+                <label class="form-label fw-semibold">
+                  <i class="fas fa-calendar-check me-1"></i>
+                  Date de fin
+                </label>
+                <input type="date" class="form-control" [(ngModel)]="formPanierItem.dateFin"
+                  [min]="formPanierItem.dateDebut">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div *ngIf="panier.length > 0" class="card border mb-3">
+          <div class="card-header bg-light py-2 d-flex justify-content-between align-items-center">
+            <h6 class="mb-0">
+              <i class="fas fa-shopping-cart me-2"></i>
+              Panier ({{ panier.length }} élément(s))
+            </h6>
+            <button class="btn btn-sm btn-outline-danger" (click)="viderPanier()">
+              <i class="fas fa-trash me-1"></i>
+              Vider
+            </button>
+          </div>
+          <div class="card-body p-2">
+            <div class="list-group list-group-flush">
+              <div *ngFor="let item of panier; let i = index"
+                class="list-group-item px-2 py-2 d-flex justify-content-between align-items-center">
+                <div>
+                  <div class="fw-semibold">{{ item.agence.nom }}</div>
+                  <div class="small text-muted">
+                    {{ item.solution.nom }} •
+                    Début: {{ formatDateShort(item.dateDebut) }}
+                    <span *ngIf="item.dateFin"> • Fin: {{ formatDateShort(item.dateFin) }}</span>
+                  </div>
+                </div>
+                <button class="btn btn-sm btn-outline-danger" (click)="retirerDuPanier(i)">
+                  <i class="fas fa-times"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+       
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="closePrestationForm()"
+          [disabled]="isCreatingPrestation">
+          Annuler
+        </button>
+        <button type="button" class="btn btn-primary" (click)="enregistrerPrestations()"
+          [disabled]="prestationForm.invalid || panier.length === 0 || isCreatingPrestation">
+          <span *ngIf="isCreatingPrestation" class="spinner-border spinner-border-sm me-2"></span>
+          {{ isCreatingPrestation ? 'Création...' : 'Créer ' + panier.length + ' prestation(s)' }}
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ MODAL DÉTAIL PRESTATION (NOUVEAU) ============ -->
+  <div class="modal-overlay" *ngIf="showPrestationDetailModal && selectedPrestationForDetail">
+    <div class="modal-container modal-lg">
+      <div class="modal-header">
+        <h3 class="modal-title">
+          <i class="fas fa-info-circle me-2"></i>
+          Détails de l'activité
+        </h3>
+        <button class="btn-close" (click)="closePrestationDetailModal()">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <div class="card mb-4">
+          <div class="card-body">
+            <div class="d-flex justify-content-between align-items-start mb-3">
+              <div>
+                <h5 class="card-title mb-1">{{ selectedPrestationForDetail.libelle }}</h5>
+                <span [class]="getPrestationStatusClass(selectedPrestationForDetail.statut)">
+                  {{ getPrestationStatusLabel(selectedPrestationForDetail.statut) }}
+                </span>
+                <span *ngIf="selectedPrestationForDetail.valide" class="ms-2 badge bg-success">
+                  <i class="fas fa-check-circle"></i> Validée
+                </span>
+              </div>
+              <span class="text-muted small">
+                Créée le {{ formatDateShort(selectedPrestationForDetail.createdAt) }}
+              </span>
+            </div>
+
+            <div class="row">
+              <div class="col-md-6">
+                <p class="mb-1"><strong>Agence:</strong> {{ selectedPrestationForDetail.agence.nom || 'N/A' }}</p>
+                <p class="mb-1"><strong>Solution:</strong> {{ selectedPrestationForDetail.solution.nom || 'N/A' }}</p>
+              </div>
+              <div class="col-md-6">
+                <p class="mb-1"><strong>Type d'activité:</strong> {{ selectedPrestationForDetail.typePrestation.libelle
+                  || 'N/A' }}</p>
+                <p class="mb-1"><strong>Durée:</strong> {{ calculateDaysBetween(selectedPrestationForDetail.dateDebut,
+                  selectedPrestationForDetail.dateFin) }} jours</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <ul class="nav nav-tabs mb-3">
+          <li class="nav-item">
+            <button class="nav-link" [class.active]="prestationActiveTab === 'details'"
+              (click)="setPrestationActiveTab('details')">
+              <i class="fas fa-info-circle me-1"></i>
+              Détails
+            </button>
+          </li>
+          <li class="nav-item">
+            <button class="nav-link" [class.active]="prestationActiveTab === 'rapports'"
+              (click)="setPrestationActiveTab('rapports')">
+              <i class="fas fa-file-alt me-1"></i>
+              Rapports
+              <span *ngIf="prestationRapports.length > 0" class="badge bg-primary ms-1">
+                {{ prestationRapports.length }}
+              </span>
+            </button>
+          </li>
+        </ul>
+
+        <div class="tab-content">
+          <div *ngIf="prestationActiveTab === 'details'" class="tab-pane active">
+            <div class="row">
+              <div class="col-md-6">
+                <h6 class="border-bottom pb-2">Informations</h6>
+                <table class="table table-sm">
+                  <tr>
+                    <th width="40%">Date de début</th>
+                    <td>{{ formatDate(selectedPrestationForDetail.dateDebut) }}</td>
+                  </tr>
+                  <tr>
+                    <th>Date de fin</th>
+                    <td>{{ formatDate(selectedPrestationForDetail.dateFin) || 'Non spécifiée' }}</td>
+                  </tr>
+                  <tr>
+                    <th>Statut</th>
+                    <td>
+                      <span [class]="getPrestationStatusClass(selectedPrestationForDetail.statut)">
+                        {{ getPrestationStatusLabel(selectedPrestationForDetail.statut) }}
+                      </span>
+                    </td>
+                  </tr>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div *ngIf="prestationActiveTab === 'rapports'" class="tab-pane active">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+              <h6 class="mb-0">Rapports associés</h6>
+              <button class="btn btn-sm btn-primary" (click)="openRapportModal(selectedPrestationForDetail!, $event)"
+                [disabled]="!selectedPrestationForDetail.valide">
+                <i class="fas fa-plus me-1"></i>
+                Ajouter un rapport
+              </button>
+            </div>
+
+            <div *ngIf="isLoadingRapports" class="text-center py-4">
+              <div class="spinner-border spinner-border-sm" role="status">
+                <span class="visually-hidden">Chargement...</span>
+              </div>
+            </div>
+
+            <div *ngIf="!isLoadingRapports">
+              <div *ngIf="prestationRapports.length === 0" class="text-center py-4 text-muted">
+                <i class="fas fa-file-alt fa-2x mb-2"></i>
+                <p class="mb-0">Aucun rapport associé</p>
+                <p *ngIf="!selectedPrestationForDetail?.valide" class="small text-warning mt-2">
+                  <i class="fas fa-info-circle"></i>
+                  La prestation doit être validée pour ajouter des rapports
+                </p>
+              </div>
+
+              <div *ngIf="prestationRapports.length > 0" class="list-group">
+                <div *ngFor="let rapport of prestationRapports" class="list-group-item">
+                  <div class="d-flex w-100 justify-content-between align-items-center">
+                    <div>
+                      <h6 class="mb-1">{{ rapport.titre || 'Rapport' }}</h6>
+                      <div class="mb-1">
+                        <span class="badge bg-info me-2">
+                          {{ getTypeRapportDisplayName(rapport.typeRapport) }}
+                        </span>
+                        <small class="text-muted">
+                          {{ getFileExtension(rapport.fichier) }} •
+                          {{ formatDateShort(rapport.createdAt || rapport.date) }}
+                        </small>
+                      </div>
+                    </div>
+                    <div class="btn-group btn-group-sm">
+                      <button class="btn btn-outline-primary" (click)="downloadRapport(rapport, $event)">
+                        <i class="fas fa-download"></i>
+                      </button>
+                      <button class="btn btn-outline-danger" (click)="deleteRapport(rapport, $event)">
+                        <i class="fas fa-trash"></i>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="closePrestationDetailModal()">
+          Fermer
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ MODAL RAPPORT (NOUVEAU) ============ -->
+  <div class="modal-overlay" *ngIf="showRapportModal">
+    <div class="modal-container">
+      <div class="modal-header">
+        <h3 class="modal-title">
+          <i class="fas fa-file-alt me-2"></i>
+          Ajouter un rapport
+        </h3>
+        <button class="btn-close" (click)="closeRapportModal()" [disabled]="isLoadingRapportSubmit">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <form [formGroup]="rapportForm">
+          <div class="mb-3">
+            <label class="form-label fw-semibold">
+              Type de rapport <span class="text-danger">*</span>
+            </label>
+            <select class="form-select" formControlName="typeRapportId"
+              [class.is-invalid]="rpf['typeRapportId'].invalid && (rpf['typeRapportId'].dirty || rpf['typeRapportId'].touched)">
+              <option value="">Sélectionnez un type</option>
+              <option *ngFor="let type of typesRapport" [value]="type.publicId">
+                {{ type.libelle || type.nom }}
+              </option>
+            </select>
+            <div *ngIf="rpf['typeRapportId'].invalid && (rpf['typeRapportId'].dirty || rpf['typeRapportId'].touched)"
+              class="invalid-feedback">
+              Le type de rapport est requis
+            </div>
+          </div>
+
+
+
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold">
+              Fichier <span class="text-danger">*</span>
+            </label>
+            <input type="file" class="form-control" (change)="onRapportFileSelected($event)"
+              accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png">
+            <div class="form-text">
+              Formats acceptés: PDF, Word, Excel, images (max 10MB)
+            </div>
+            <div *ngIf="selectedRapportFile" class="mt-2 alert alert-info py-2">
+              <i class="fas fa-file me-2"></i>
+              {{ selectedRapportFile.name }}
+              <span class="badge bg-secondary ms-2">{{ getFileExtension(selectedRapportFile.name) }}</span>
+            </div>
+          </div>
+
+          
+        </form>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="closeRapportModal()"
+          [disabled]="isLoadingRapportSubmit">
+          Annuler
+        </button>
+        <button type="button" class="btn btn-primary" (click)="saveRapport()"
+          [disabled]="rapportForm.invalid || !selectedRapportFile || isLoadingRapportSubmit">
+          <span *ngIf="isLoadingRapportSubmit" class="spinner-border spinner-border-sm me-2"></span>
+          {{ isLoadingRapportSubmit ? 'Enregistrement...' : 'Ajouter le rapport' }}
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

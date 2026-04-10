@@ -1,0 +1,273 @@
+<div class="pays-container">
+  <!-- En-tête -->
+  <div class="header">
+    <div class="header-content">
+      <div class="header-title">
+        <h1>🌍 Gestion des Pays</h1>
+        <p class="header-subtitle">Administrez la liste des pays disponibles dans le système</p>
+      </div>
+
+      <div class="header-stats">
+        <div class="stat">
+          <span class="stat-label">Total</span>
+          <span class="stat-value">{{ getTotalCount() }}</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Actifs</span>
+          <span class="stat-value">{{ getActiveCount() }}</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Supprimés</span>
+          <span class="stat-value">{{ getDeletedCount() }}</span>
+        </div>
+
+        <button class="btn btn-print ms-3" (click)="imprimerTousPays()" [disabled]="paysList.length === 0 || isLoading"
+          title="Imprimer tous les pays">
+          <i class="fas fa-print"></i> Imprimer
+        </button>
+      </div>
+    </div>
+  </div>
+
+ 
+
+  <!-- Contenu principal - 2 colonnes -->
+  <div class="main-content">
+    <!-- Colonne gauche - Liste des pays -->
+    <div class="left-column">
+      <div class="list-container">
+        <div class="list-header">
+          <div class="list-title">
+            <h2>Liste des Pays</h2>
+            <span class="count-badge">{{ getFilteredPays().length }} / {{ getTotalCount() }}</span>
+          </div>
+
+          <div class="list-controls">
+            <div class="search-box">
+              <input type="text" [(ngModel)]="searchTerm" (input)="onSearchInput()"
+                placeholder="🔍 Rechercher un pays..." class="search-input" [disabled]="isLoading">
+              @if (searchTerm) {
+              <button class="btn-clear-search" (click)="clearSearch()" [disabled]="isLoading">
+                ×
+              </button>
+              }
+            </div>
+
+            <button class="btn btn-refresh" (click)="refreshList()" [disabled]="isLoading" title="Rafraîchir">
+              🔄
+            </button>
+            <button class="btn btn-add" (click)="toggleAddForm()" [disabled]="showEditForm || isLoading"
+              title="Ajouter un pays">
+              ➕
+            </button>
+          </div>
+        </div>
+
+        <!-- Pagination en haut -->
+
+
+        <!-- Indicateur de chargement -->
+        @if (isLoading && paysList.length === 0) {
+        <div class="loading">
+          <div class="spinner"></div>
+          <p>Chargement des pays...</p>
+        </div>
+        }
+
+        <!-- Message si aucun pays -->
+        @if (!isLoading && paysList.length === 0) {
+        <div class="empty-state">
+          <div class="empty-icon">🌍</div>
+          @if (searchTerm) {
+          <p>Aucun pays ne correspond à "{{ searchTerm }}"</p>
+          <button class="btn btn-clear-search" (click)="clearSearch()">
+            Effacer la recherche
+          </button>
+          }
+          @if (!searchTerm) {
+          <p>Aucun pays disponible.</p>
+          <button class="btn btn-add" (click)="toggleAddForm()">
+            ➕ Créer le premier pays
+          </button>
+          }
+        </div>
+        }
+
+        <!-- Tableau des pays -->
+        @if (!isLoading && paysList.length > 0) {
+        <div class="table-container">
+          <table class="pays-table">
+            <thead>
+              <tr>
+                <th class="pays-header">Pays</th>
+                <th class="actions-header">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (pays of paysList; track pays.publicId) {
+              <tr [class.deleted]="isStatusDeleted(pays.status)">
+                <td class="pays-cell">
+                  <div class="pays-info">
+                    <div class="pays-main">
+                      <span class="country-flag">🌐</span>
+                      <span class="pays-name">{{ pays.libelle }}</span>
+                    </div>
+                    <div class="pays-meta">
+                    </div>
+                  </div>
+                </td>
+
+
+                <td class="actions-cell">
+                  <div class="actions-group">
+                    <button class="btn-icon btn-edit" (click)="prepareEdit(pays)" title="Modifier"
+                      [disabled]="isStatusDeleted(pays.status) || isLoading">
+                      <i class="fas fa-edit"></i>
+
+                    </button>
+                    <button class="btn-icon btn-delete" (click)="deletePays(pays.publicId || '', pays.libelle)"
+                      title="Supprimer" [disabled]="isStatusDeleted(pays.status) || isLoading">
+                      <i class="fas fa-trash"></i>
+
+                    </button>
+
+                  </div>
+                </td>
+              </tr>
+              }
+            </tbody>
+          </table>
+
+          @if (totalElements > 0) {
+          <div class="pagination-top">
+            <div class="pagination-info">
+              Page {{ currentPage + 1 }} sur {{ totalPages }} •
+              Affichage de {{ startIndex }} à {{ endIndex }} sur {{ totalElements }} pays
+            </div>
+            <div class="pagination-controls">
+              <button class="btn-pagination" (click)="previousPage()" [disabled]="currentPage === 0 || isLoading">
+                ←
+              </button>
+              <div class="page-numbers">
+                @for (page of getPages(); track page) {
+                @if (page === '...') {
+                <span class="page-dots">...</span>
+                } @else {
+                <button class="page-number" [class.active]="page === (currentPage + 1)" (click)="goToPage(page)"
+                  [disabled]="isLoading">
+                  {{ page }}
+                </button>
+                }
+                }
+              </div>
+              <button class="btn-pagination" (click)="nextPage()"
+                [disabled]="currentPage === totalPages - 1 || isLoading">
+                →
+              </button>
+              <select class="page-size-select" [(ngModel)]="pageSize" (change)="onPageSizeChange()"
+                [disabled]="isLoading">
+                @for (size of pageSizeOptions; track size) {
+                <option [value]="size">{{ size }} / page</option>
+                }
+              </select>
+            </div>
+          </div>
+          }
+        </div>
+
+
+        <!-- Pagination en bas -->
+
+        }
+      </div>
+    </div>
+
+    <!-- Colonne droite - Formulaire -->
+    <div class="right-column">
+      <div class="form-section">
+        @if (showEditForm) {
+        <!-- Formulaire d'édition -->
+        <div class="form-card edit-mode">
+          <div class="form-header">
+            <h2>✏️ Modifier le Pays</h2>
+            <button class="btn-close" (click)="cancelEdit()">×</button>
+          </div>
+
+          <form (ngSubmit)="updatePays()" #editForm="ngForm">
+            <div class="form-group">
+              <label for="editLibelle">
+                <span class="required">*</span> Nom du pays
+              </label>
+              <input type="text" id="editLibelle" name="editLibelle" [(ngModel)]="editPays.libelle" required
+                maxlength="300" placeholder="Entrez le nom du pays" [disabled]="isLoading">
+              <small>Maximum 300 caractères</small>
+            </div>
+
+            
+
+            <div class="form-actions">
+              <button type="button" class="btn btn-cancel" (click)="cancelEdit()" [disabled]="isLoading">
+                Annuler
+              </button>
+              <button type="submit" class="btn btn-submit" [disabled]="isLoading || !editPays.libelle.trim()">
+                @if (isLoading) {
+                <span>⏳ Mise à jour...</span>
+                } @else {
+                <span> Enregistrer</span>
+                }
+              </button>
+            </div>
+          </form>
+        </div>
+        } @else {
+        <!-- Formulaire d'ajout ou bouton d'ajout -->
+        <div class="form-card" [class.active]="showAddForm">
+          @if (showAddForm) {
+          <div class="form-header">
+            <h2>🌍 Nouveau Pays</h2>
+            <button class="btn-close" (click)="cancelAdd()">×</button>
+          </div>
+
+          <form (ngSubmit)="addPays()" #addForm="ngForm">
+            <div class="form-group">
+              <label for="libelle">
+                <span class="required">*</span> Nom du pays
+              </label>
+              <input type="text" id="libelle" name="libelle" [(ngModel)]="newPaysLibelle" required maxlength="300"
+                placeholder="Ex: France, Belgique, Allemagne, etc." [disabled]="isLoading">
+              <small>Maximum 300 caractères</small>
+            </div>
+
+
+
+            <div class="form-actions">
+              <button type="button" class="btn btn-cancel" (click)="cancelAdd()" [disabled]="isLoading">
+                Annuler
+              </button>
+              <button type="submit" class="btn btn-submit" [disabled]="isLoading || !newPaysLibelle.trim()">
+                @if (isLoading) {
+                <span> Enregistrement...</span>
+                } @else {
+                <span> Enregistrer</span>
+                }
+              </button>
+            </div>
+          </form>
+          } @else {
+          <div class="form-prompt">
+            <div class="form-icon">➕</div>
+            <h3>Ajouter un nouveau pays</h3>
+            <p>Cliquez sur le bouton ci-dessous pour créer un nouveau pays</p>
+            <button class="btn btn-add-large" (click)="toggleAddForm()" [disabled]="isLoading">
+              Ajouter un Pays
+            </button>
+          </div>
+          }
+        </div>
+        }
+
+
+      </div>
+    </div>
+  </div>
+</div>

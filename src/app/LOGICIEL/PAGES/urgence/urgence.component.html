@@ -1,0 +1,639 @@
+<div class="urgence-container">
+  
+  <!-- Header -->
+  <div class="header-section">
+    <div class="header-content">
+      <h3 class="page-title">
+        Gestion des Besoins
+      </h3>
+      <p class="page-subtitle">Les Besoins</p>
+      <div class="user-info">
+        <span class="badge bg-primary">
+          <i class="fas fa-building me-1"></i>
+          {{ getFilialeName(userFiliale) }}
+        </span>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button class="btn btn-primary" (click)="showAddUrgence()">
+        <i class="fas fa-plus-circle me-2"></i>
+        Ajouter Besoin
+      </button>
+    </div>
+  </div>
+
+  <!-- Section Filtres -->
+  <div *ngIf="showFilters" class="filters-section mb-4">
+    <div class="card">
+      <div class="card-header bg-light">
+      </div>
+      <div class="card-body">
+        <form [formGroup]="filtreForm" (ngSubmit)="applyFilters()">
+          <div class="row g-3">
+            <div class="col-md-3">
+              <label class="form-label">Recherche</label>
+              <input type="text" class="form-control" formControlName="searchTerm"
+                placeholder="Description, observation...">
+            </div>
+            <div class="col-md-2">
+              <label class="form-label">Acteur</label>
+              <select class="form-select" formControlName="acteurId">
+                <option value="">Tous</option>
+                <option *ngFor="let acteur of acteurs" [value]="acteur.publicId">
+                  {{ acteur.libelle }}
+                </option>
+              </select>
+            </div>
+            <div class="col-md-2">
+              <label class="form-label">Statut</label>
+              <select class="form-select" formControlName="statutsId">
+                <option value="">Tous</option>
+                <option *ngFor="let statut of statutsList" [value]="statut.publicId">
+                  {{ statut.libelle }}
+                </option>
+              </select>
+            </div>
+            <div class="col-md-2">
+              <label class="form-label">Priorité</label>
+              <select class="form-select" formControlName="priorite">
+                <option value="">Toutes</option>
+                <option value="URGENT">Urgent</option>
+                <option value="NON_URGENT">Non Urgent</option>
+              </select>
+            </div>
+            <div class="col-md-2">
+              <label class="form-label">État</label>
+              <select class="form-select" formControlName="etat">
+                <option value="">Tous</option>
+                <option value="OUVERT">Ouvert</option>
+                <option value="CLOTURE">Clôturé</option>
+              </select>
+            </div>
+            <div class="col-md-3">
+              <label class="form-label">Date du</label>
+              <input type="date" class="form-control" formControlName="dateFrom">
+            </div>
+            <div class="col-md-3">
+              <label class="form-label">Date au</label>
+              <input type="date" class="form-control" formControlName="dateTo">
+            </div>
+          </div>
+          <div class="mt-3">
+            <button type="submit" class="btn btn-primary me-2">
+              <i class="fas fa-search me-2"></i>
+              Appliquer
+            </button>
+            <button type="button" class="btn btn-secondary" (click)="clearFilters()">
+              <i class="fas fa-times me-2"></i>
+              Effacer
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Barre de recherche rapide -->
+  <div class="search-section mb-4">
+    <div class="input-group">
+      <span class="input-group-text">
+        <i class="fas fa-search"></i>
+      </span>
+      <input type="text" class="form-control" [(ngModel)]="searchTerm" (input)="searchUrgences()"
+        placeholder="Rechercher un besoin...">
+    </div>
+    <div class="search-info mt-2">
+      <small class="text-muted">
+        {{ filteredUrgences.length }} Besoin(s) trouvée(s)
+      </small>
+    </div>
+  </div>
+
+  <!-- Tableau des urgences -->
+  <div class="table-section">
+    <div *ngIf="loading" class="loading-container text-center py-5">
+      <div class="spinner-border text-primary" role="status">
+        <span class="visually-hidden">Chargement...</span>
+      </div>
+      <p class="mt-2">Chargement des urgences...</p>
+    </div>
+
+    <div *ngIf="!loading">
+      <div *ngIf="filteredUrgences.length === 0" class="no-data text-center py-5">
+        <i class="fas fa-inbox fa-3x text-muted mb-3"></i>
+        <h4 class="text-muted">Aucune urgence trouvée</h4>
+        <p class="text-muted">
+          {{ searchTerm || showFilters ?
+          'Aucune urgence ne correspond à vos critères' :
+          'Commencez par créer votre première urgence' }}
+        </p>
+        <button *ngIf="!searchTerm && !showFilters" class="btn btn-primary" (click)="showAddUrgence()">
+          <i class="fas fa-plus-circle me-2"></i>
+          Créer une urgence
+        </button>
+      </div>
+
+      <div *ngIf="filteredUrgences.length > 0" class="table-responsive">
+        <table class="table table-hover">
+          <thead class="table-light">
+            <tr>
+              <th width="15%">Filiale</th>
+              <th width="15%">Acteur</th>
+              <th width="15%">Statut</th>
+              <th width="10%">Priorité</th>
+              <th width="10%">État</th>
+              <th width="20%" class="text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let urgence of paginatedUrgences" [class.table-warning]="isUrgent(urgence)"
+              [class.table-success]="isCloturee(urgence)">
+              <td>
+                <span class="badge bg-info">
+                  {{ getFilialeName(urgence.filiale) }}
+                </span>
+              </td>
+              <td>{{ getActeurLibelle(getActeurPublicId(urgence)) }}</td>
+              <td>{{ getStatutsLibelle(getStatutsPublicId(urgence)) }}</td>
+              <td>
+                <span [class]="getPrioriteBadgeClass(urgence)">
+                  {{ urgence.priorite === 'URGENT' ? 'Urgent' : 'Non urgent' }}
+                </span>
+              </td>
+              <td>
+                <span [class]="getEtatBadgeClass(urgence)">
+                  {{ urgence.etat === 'OUVERT' ? 'Ouvert' : 'Clôturé' }}
+                </span>
+              </td>
+              <td class="text-end">
+                <div class="btn-group btn-group-sm">
+                  <button class="btn btn-info" (click)="showUrgenceDetails(urgence)" title="Détails">
+                    <i class="fas fa-eye"></i>
+                  </button>
+                  <button class="btn btn-warning" (click)="editUrgence(urgence)" title="Modifier"
+                    [disabled]="!canEditDelete(urgence)">
+                    <i class="fas fa-edit"></i>
+                  </button>
+                  <button class="btn btn-success" (click)="showCloturePopupDialog(urgence)" title="Clôturer"
+                    [disabled]="!canCloturer(urgence)">
+                    <i class="fas fa-check-circle"></i>
+                  </button>
+                  <button class="btn btn-danger" (click)="deleteUrgence(urgence.publicId, urgence.description)"
+                    title="Supprimer" [disabled]="!canEditDelete(urgence)">
+                    <i class="fas fa-trash"></i>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pagination -->
+  <div *ngIf="!loading && filteredUrgences.length > 0" class="pagination-section mt-4">
+    <div class="d-flex justify-content-between align-items-center">
+      <div class="pagination-info">
+        Page {{ getCurrentDisplayPage() }} sur {{ totalPages }} •
+        {{ totalElements }} urgence(s)
+      </div>
+
+      <div class="pagination-controls">
+        <div class="d-flex align-items-center gap-3">
+          <div class="page-size-selector">
+            <label class="form-label-sm me-2">Par page:</label>
+            <select class="form-select form-select-sm" [(ngModel)]="pageSize" (change)="onPageSizeChange()"
+              style="width: 80px;">
+              <option value="5">5</option>
+              <option value="10">10</option>
+              <option value="20">20</option>
+              <option value="50">50</option>
+            </select>
+          </div>
+
+          <nav aria-label="Navigation">
+            <ul class="pagination pagination-sm mb-0">
+              <li class="page-item" [class.disabled]="currentPage === 0">
+                <button class="page-link" (click)="goToFirstPage()" [disabled]="currentPage === 0">
+                  <i class="fas fa-angle-double-left"></i>
+                </button>
+              </li>
+              <li class="page-item" [class.disabled]="currentPage === 0">
+                <button class="page-link" (click)="goToPreviousPage()" [disabled]="currentPage === 0">
+                  <i class="fas fa-angle-left"></i>
+                </button>
+              </li>
+
+              <li class="page-item" *ngFor="let page of getPages()" [class.active]="page === currentPage"
+                [class.disabled]="page === '...'">
+                <button class="page-link" (click)="goToPage(page)" [disabled]="page === '...'">
+                  {{ getDisplayPageNumber(page) }}
+                </button>
+              </li>
+
+              <li class="page-item" [class.disabled]="currentPage === totalPages - 1">
+                <button class="page-link" (click)="goToNextPage()" [disabled]="currentPage === totalPages - 1">
+                  <i class="fas fa-angle-right"></i>
+                </button>
+              </li>
+              <li class="page-item" [class.disabled]="currentPage === totalPages - 1">
+                <button class="page-link" (click)="goToLastPage()" [disabled]="currentPage === totalPages - 1">
+                  <i class="fas fa-angle-double-right"></i>
+                </button>
+              </li>
+            </ul>
+          </nav>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODALES ==================== -->
+
+  <!-- Modal Ajout/Modification -->
+  <div class="modal-overlay" *ngIf="showAddForm">
+    <div class="modal-container">
+      <div class="modal-header">
+        <h3 class="modal-title">
+          <i class="fas" [class.fa-edit]="isEditing" [class.fa-plus-circle]="!isEditing" class="me-2"></i>
+          {{ isEditing ? 'Modifier le besoin' : 'Nouveau besoin' }}
+        </h3>
+        <button class="btn-close" (click)="cancelForm()" [disabled]="saving">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+
+      <form [formGroup]="urgenceForm" (ngSubmit)="saveUrgence()" class="modal-form">
+        <div class="form-group mb-3">
+          <label class="form-label">
+            <i class="fas fa-align-left me-1"></i>
+            Description <span class="text-danger">*</span>
+          </label>
+          <textarea class="form-control" formControlName="description" rows="3" placeholder="Décrivez l'urgence..."
+            [class.is-invalid]="f['description'].invalid && (f['description'].dirty || f['description'].touched)"></textarea>
+          <div *ngIf="f['description'].invalid && (f['description'].dirty || f['description'].touched)"
+            class="invalid-feedback">
+            <div *ngIf="f['description'].errors?.['required']">La description est requise</div>
+            <div *ngIf="f['description'].errors?.['minlength']">Minimum 10 caractères</div>
+            <div *ngIf="f['description'].errors?.['maxlength']">Maximum 1000 caractères</div>
+          </div>
+        </div>
+
+        <div class="row mb-3">
+          <div class="col-md-6">
+            <div class="form-group">
+              <label class="form-label">
+                <i class="fas fa-calendar-alt me-1"></i>
+                Date de saisie
+              </label>
+              <input type="date" class="form-control" formControlName="dateSaisie" readonly
+                [class.is-invalid]="f['dateSaisie'].invalid && (f['dateSaisie'].dirty || f['dateSaisie'].touched)">
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="form-group">
+              <label class="form-label">
+                <i class="fas fa-calendar-times me-1"></i>
+                Date butoire <span class="text-danger">*</span>
+              </label>
+              <input type="date" class="form-control" formControlName="dateButoire"
+                [class.is-invalid]="f['dateButoire'].invalid && (f['dateButoire'].dirty || f['dateButoire'].touched)">
+              <div *ngIf="f['dateButoire'].invalid && (f['dateButoire'].dirty || f['dateButoire'].touched)"
+                class="invalid-feedback">
+                La date butoire est requise
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- CRÉATION : Plusieurs acteurs (checkboxes) -->
+        <div class="row mb-3" *ngIf="!isEditing">
+          <div class="col-md-12">
+            <div class="form-group">
+              <label class="form-label">
+                <i class="fas fa-users me-1"></i>
+                Acteurs <span class="text-danger">*</span>
+              </label>
+              <div class="card border">
+                <div class="card-body p-3" style="max-height: 200px; overflow-y: auto;">
+                  <div *ngIf="acteurs.length === 0" class="text-muted text-center py-2">
+                    Chargement des acteurs...
+                  </div>
+                  <div *ngFor="let acteur of acteurs" class="form-check mb-2">
+                    <input type="checkbox" class="form-check-input" [id]="'acteur-' + acteur.publicId"
+                      [checked]="isActeurSelected(acteur.publicId)" (change)="toggleActeur(acteur.publicId)">
+                    <label class="form-check-label d-flex align-items-center" [for]="'acteur-' + acteur.publicId">
+                      <i class="fas fa-user-tie me-2 text-primary"></i>
+                      <span>{{ acteur.libelle }}</span>
+                    </label>
+                  </div>
+                </div>
+              </div>
+              <div
+                *ngIf="urgenceForm.get('acteurs')?.invalid && (urgenceForm.get('acteurs')?.dirty || urgenceForm.get('acteurs')?.touched)"
+                class="text-danger small mt-1">
+                <div *ngIf="urgenceForm.get('acteurs')?.errors?.['required']">
+                  <i class="fas fa-exclamation-circle me-1"></i> Veuillez sélectionner au moins un acteur
+                </div>
+                <div *ngIf="urgenceForm.get('acteurs')?.errors?.['minlength']">
+                  <i class="fas fa-exclamation-circle me-1"></i> Veuillez sélectionner au moins un acteur
+                </div>
+              </div>
+              <small class="form-text text-muted">
+                <i class="fas fa-info-circle me-1"></i>
+                Vous pouvez sélectionner plusieurs acteurs pour cette urgence.
+                {{ urgenceForm.get('acteurs')?.value?.length || 0 }} acteur(s) sélectionné(s).
+              </small>
+            </div>
+          </div>
+        </div>
+
+        <!-- MODIFICATION : Un seul acteur (radio buttons) -->
+        <div class="row mb-3" *ngIf="isEditing">
+          <div class="col-md-12">
+            <div class="form-group">
+              <label class="form-label">
+                <i class="fas fa-user me-1"></i>
+                Acteur <span class="text-danger">*</span>
+              </label>
+              <div class="card border">
+                <div class="card-body p-3" style="max-height: 200px; overflow-y: auto;">
+                  <div *ngIf="acteurs.length === 0" class="text-muted text-center py-2">
+                    Chargement des acteurs...
+                  </div>
+                  <div *ngFor="let acteur of acteurs" class="form-check mb-2">
+                    <input type="radio" class="form-check-input" [id]="'acteur-modif-' + acteur.publicId"
+                      [value]="acteur.publicId" [checked]="urgenceForm.get('acteurId')?.value === acteur.publicId"
+                      (change)="urgenceForm.patchValue({ acteurId: acteur.publicId }); urgenceForm.get('acteurId')?.markAsTouched()">
+                    <label class="form-check-label d-flex align-items-center" [for]="'acteur-modif-' + acteur.publicId">
+                      <i class="fas fa-user-tie me-2 text-primary"></i>
+                      <span>{{ acteur.libelle }}</span>
+                    </label>
+                  </div>
+                </div>
+              </div>
+              <div
+                *ngIf="urgenceForm.get('acteurId')?.invalid && (urgenceForm.get('acteurId')?.dirty || urgenceForm.get('acteurId')?.touched)"
+                class="text-danger small mt-1">
+                <i class="fas fa-exclamation-circle me-1"></i> Veuillez sélectionner un acteur
+              </div>
+              <small class="form-text text-muted">
+                <i class="fas fa-info-circle me-1"></i>
+                Vous ne pouvez sélectionner qu'un seul acteur pour cette modification.
+              </small>
+            </div>
+          </div>
+        </div>
+
+        <div class="row mb-3">
+          <div class="col-md-6">
+            <div class="form-group">
+              <label class="form-label">
+                <i class="fas fa-tags me-1"></i>
+                Statut <span class="text-danger">*</span>
+              </label>
+              <select class="form-select" formControlName="statutsPublicId"
+                [class.is-invalid]="f['statutsPublicId'].invalid && (f['statutsPublicId'].dirty || f['statutsPublicId'].touched)">
+                <option value="" disabled selected>Sélectionnez un statut</option>
+                <option *ngFor="let statut of statutsList" [value]="statut.publicId">
+                  {{ statut.libelle }}
+                </option>
+              </select>
+              <div *ngIf="f['statutsPublicId'].invalid && (f['statutsPublicId'].dirty || f['statutsPublicId'].touched)"
+                class="invalid-feedback">
+                Le statut est requis
+              </div>
+            </div>
+          </div>
+
+          <div class="col-md-6">
+            <div class="form-group">
+              <label class="form-label">
+                <i class="fas fa-exclamation me-1"></i>
+                Priorité <span class="text-danger">*</span>
+              </label>
+              <select class="form-select" formControlName="priorite"
+                [class.is-invalid]="f['priorite'].invalid && (f['priorite'].dirty || f['priorite'].touched)">
+                <option value="NON_URGENT">Non urgent</option>
+                <option value="URGENT">Urgent</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-group mb-3">
+          <label class="form-label">
+            <i class="fas fa-eye me-1"></i>
+            Observation filiale
+          </label>
+          <textarea class="form-control" formControlName="obervationFiliale" rows="2"
+            placeholder="Observations de la filiale..."
+            [class.is-invalid]="f['obervationFiliale'].invalid && (f['obervationFiliale'].dirty || f['obervationFiliale'].touched)"></textarea>
+          <div
+            *ngIf="f['obervationFiliale'].invalid && (f['obervationFiliale'].dirty || f['obervationFiliale'].touched)"
+            class="invalid-feedback">
+            Maximum 500 caractères
+          </div>
+        </div>
+
+        <div class="form-group mb-4">
+          <div class="alert alert-info">
+            <i class="fas fa-info-circle me-2"></i>
+            Cette urgence sera associée à votre filiale: <strong>{{ getFilialeName(userFiliale) }}</strong>
+            <div *ngIf="isEditing" class="mt-1">
+              <small class="text-muted">
+                Note: La recommandation de direction ne peut être ajoutée qu'au moment de la clôture.
+              </small>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" (click)="cancelForm()" [disabled]="saving">
+            <i class="fas fa-times me-2"></i>
+            Annuler
+          </button>
+          <button type="submit" class="btn btn-primary" 
+  [disabled]="saving || (isEditing ? !urgenceForm.get('acteurId')?.value : urgenceForm.get('acteurs')?.value?.length === 0) || !urgenceForm.get('description')?.value || !urgenceForm.get('dateButoire')?.value || !urgenceForm.get('statutsPublicId')?.value">
+  <span *ngIf="saving" class="spinner-border spinner-border-sm me-2"></span>
+  <i *ngIf="!saving" [class.fa-save]="!isEditing" [class.fa-edit]="isEditing" class="me-2"></i>
+  {{ saving ? 'Enregistrement...' : (isEditing ? 'Mettre à jour' : 'Enregistrer') }}
+</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Clôture -->
+  <div class="modal-overlay" *ngIf="showCloturePopup && urgenceToCloture">
+    <div class="modal-container modal-sm">
+      <div class="modal-header bg-success text-white">
+        <h3 class="modal-title">
+          <i class="fas fa-lock me-2"></i>
+          Clôturer l'urgence
+        </h3>
+        <button class="btn-close btn-close-white" (click)="closeCloturePopup()" [disabled]="saving">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+
+      <form [formGroup]="clotureForm" (ngSubmit)="confirmCloture()" class="modal-form">
+        <div class="modal-body">
+          <div class="alert alert-warning mb-3">
+            <i class="fas fa-exclamation-triangle me-2"></i>
+            Vous êtes sur le point de clôturer l'urgence :
+            <strong>"{{ urgenceToCloture.description.substring(0, 80) }}{{ urgenceToCloture.description.length > 80 ? '...' : '' }}"</strong>
+          </div>
+
+          <div class="form-group mb-4">
+            <label class="form-label">
+              <i class="fas fa-bullhorn me-1"></i>
+              Recommandation de clôture <span class="text-danger">*</span>
+            </label>
+            <textarea class="form-control" formControlName="recommandationDirection" rows="4"
+              placeholder="Veuillez saisir les recommandations de la direction pour la clôture de cette urgence..."
+              [class.is-invalid]="cf['recommandationDirection'].invalid && (cf['recommandationDirection'].dirty || cf['recommandationDirection'].touched)"></textarea>
+            <div
+              *ngIf="cf['recommandationDirection'].invalid && (cf['recommandationDirection'].dirty || cf['recommandationDirection'].touched)"
+              class="invalid-feedback">
+              <div *ngIf="cf['recommandationDirection'].errors?.['required']">La recommandation est obligatoire pour
+                clôturer</div>
+              <div *ngIf="cf['recommandationDirection'].errors?.['minlength']">Minimum 10 caractères</div>
+              <div *ngIf="cf['recommandationDirection'].errors?.['maxlength']">Maximum 1000 caractères</div>
+            </div>
+            <small class="form-text text-muted">
+              Cette recommandation sera enregistrée avec la clôture et visible dans les détails.
+            </small>
+          </div>
+
+          <div class="alert alert-info">
+            <i class="fas fa-info-circle me-2"></i>
+            Cette action est irréversible. L'urgence passera à l'état "Clôturé".
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" (click)="closeCloturePopup()" [disabled]="saving">
+            <i class="fas fa-times me-2"></i>
+            Annuler
+          </button>
+          <button type="submit" class="btn btn-success" [disabled]="clotureForm.invalid || saving">
+            <span *ngIf="saving" class="spinner-border spinner-border-sm me-2"></span>
+            <i *ngIf="!saving" class="fas fa-lock me-2"></i>
+            {{ saving ? 'Clôture en cours...' : 'Confirmer la clôture' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Détails -->
+  <div class="modal-overlay" *ngIf="showDetails && selectedUrgence">
+    <div class="modal-container">
+      <div class="modal-header">
+        <h3 class="modal-title">
+          <i class="fas fa-info-circle me-2"></i>
+          Détails de l'urgence
+        </h3>
+        <button class="btn-close" (click)="closeDetails()">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+
+      <div class="modal-content">
+        <div class="urgence-details">
+          <div class="detail-section">
+            <h5 class="section-title">Informations générales</h5>
+            <div class="row">
+              <div class="col-md-6">
+                <div class="detail-item">
+                  <label>Description:</label>
+                  <p>{{ selectedUrgence.description }}</p>
+                </div>
+                <div class="detail-item">
+                  <label>Filiale:</label>
+                  <p><span class="badge bg-info">{{ getFilialeName(selectedUrgence.filiale) }}</span></p>
+                </div>
+                <!-- Remplacer cette partie dans le modal Détails -->
+<div class="detail-item">
+  <label>Acteur(s):</label>
+  <p>
+    <!-- Vérifier d'abord si acteurs est un tableau et a des éléments -->
+    <span *ngIf="selectedUrgence.acteurs && selectedUrgence.acteurs.length > 0">
+      <span *ngFor="let acteur of selectedUrgence.acteurs; let i = index" class="badge bg-secondary me-1">
+        {{ acteur.libelle }}
+      </span>
+    </span>
+    <!-- Fallback pour l'ancienne structure (acteur unique) -->
+    <span *ngIf="(!selectedUrgence.acteurs || selectedUrgence.acteurs.length === 0) && selectedUrgence.acteur">
+      {{ selectedUrgence.acteur.libelle }}
+    </span>
+    <!-- Si aucun acteur -->
+    <span *ngIf="(!selectedUrgence.acteurs || selectedUrgence.acteurs.length === 0) && !selectedUrgence.acteur">
+      Non défini
+    </span>
+  </p>
+</div>
+                <div class="detail-item">
+                  <label>Statut:</label>
+                  <p>{{ getStatutsLibelle(getStatutsPublicId(selectedUrgence)) }}</p>
+                </div>
+              </div>
+
+              <div class="col-md-6">
+                <div class="detail-item">
+                  <label>Date de saisie:</label>
+                  <p>{{ formatDateTimeDisplay(selectedUrgence.dateSaisie) }}</p>
+                </div>
+                <div class="detail-item">
+                  <label>Date butoire:</label>
+                  <p>{{ formatDateDisplay(selectedUrgence.dateButoire) }}</p>
+                </div>
+                <div class="detail-item">
+                  <label>Priorité:</label>
+                  <p><span [class]="getPrioriteBadgeClass(selectedUrgence)">
+                      {{ selectedUrgence.priorite === 'URGENT' ? 'Urgent' : 'Non urgent' }}
+                    </span></p>
+                </div>
+                <div class="detail-item">
+                  <label>État:</label>
+                  <p><span [class]="getEtatBadgeClass(selectedUrgence)">
+                      {{ selectedUrgence.etat === 'OUVERT' ? 'Ouvert' : 'Clôturé' }}
+                    </span></p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="detail-section">
+            <h5 class="section-title">Observations et recommandations</h5>
+            <div class="row">
+              <div class="col-md-6">
+                <div class="detail-item">
+                  <label>Observation filiale:</label>
+                  <p>{{ selectedUrgence.obervationFiliale || 'Aucune observation' }}</p>
+                </div>
+              </div>
+              <div class="col-md-6">
+                <div class="detail-item">
+                  <label>Recommandation direction:</label>
+                  <p>{{ selectedUrgence.recommandationDirection || 'Aucune recommandation' }}</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="detail-section">
+            <div class="d-flex justify-content-end gap-2 mt-4">
+              <button class="btn btn-secondary" (click)="closeDetails()">
+                <i class="fas fa-times me-2"></i>
+                Fermer
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

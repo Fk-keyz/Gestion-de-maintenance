@@ -1,0 +1,165 @@
+<!-- components/email-configuration/email-configuration.component.html -->
+<div class="container mt-4">
+  <h2>Configuration Email</h2>
+
+  <!-- Message de notification -->
+  <div *ngIf="message" class="alert" [class.alert-success]="message.type === 'success'" [class.alert-danger]="message.type === 'error'">
+    {{ message.text }}
+  </div>
+
+  <!-- Formulaire -->
+  <div class="card mb-4">
+    <div class="card-header">
+      <h5>{{ isEditing ? 'Modifier' : 'Ajouter' }} une configuration</h5>
+    </div>
+    <div class="card-body">
+      <form [formGroup]="configurationForm" (ngSubmit)="onSubmit()">
+        <div class="row">
+          <div class="col-md-6">
+            <!-- Host -->
+            <div class="mb-3">
+              <label for="host" class="form-label">Hôte SMTP *</label>
+              <input type="text" class="form-control" id="host" formControlName="host" 
+                     [class.is-invalid]="isFieldInvalid('host')">
+              <div class="invalid-feedback" *ngIf="isFieldInvalid('host')">
+                L'hôte est requis
+              </div>
+            </div>
+
+            <!-- Port -->
+            <div class="mb-3">
+              <label for="port" class="form-label">Port *</label>
+              <input type="number" class="form-control" id="port" formControlName="port"
+                     [class.is-invalid]="isFieldInvalid('port')">
+              <div class="invalid-feedback" *ngIf="isFieldInvalid('port')">
+                Le port doit être entre 1 et 65535
+              </div>
+            </div>
+
+            <!-- Username -->
+            <div class="mb-3">
+              <label for="username" class="form-label">Nom d'utilisateur *</label>
+              <input type="text" class="form-control" id="username" formControlName="username"
+                     [class.is-invalid]="isFieldInvalid('username')">
+              <div class="invalid-feedback" *ngIf="isFieldInvalid('username')">
+                Le nom d'utilisateur est requis
+              </div>
+            </div>
+
+            <!-- Password -->
+            <div class="mb-3">
+              <label for="password" class="form-label">Mot de passe *</label>
+              <input type="password" class="form-control" id="password" formControlName="password"
+                     [class.is-invalid]="isFieldInvalid('password')">
+              <div class="invalid-feedback" *ngIf="isFieldInvalid('password')">
+                Le mot de passe est requis
+              </div>
+            </div>
+          </div>
+
+          <div class="col-md-6">
+            <!-- Protocol -->
+            <div class="mb-3">
+              <label for="protocol" class="form-label">Protocole *</label>
+              <select class="form-control" id="protocol" formControlName="protocol"
+                      [class.is-invalid]="isFieldInvalid('protocol')">
+                <option value="SMTP">SMTP</option>
+                <option value="SMTPS">SMTPS</option>
+              </select>
+            </div>
+
+            <!-- From Email -->
+            <div class="mb-3">
+              <label for="fromEmail" class="form-label">Email d'envoi *</label>
+              <input type="email" class="form-control" id="fromEmail" formControlName="fromEmail"
+                     [class.is-invalid]="isFieldInvalid('fromEmail')">
+              <div class="invalid-feedback" *ngIf="isFieldInvalid('fromEmail')">
+                Email valide requis
+              </div>
+            </div>
+
+            <!-- Options -->
+            <div class="mb-3">
+              <div class="form-check">
+                <input type="checkbox" class="form-check-input" id="smtpAuth" formControlName="smtpAuth">
+                <label class="form-check-label" for="smtpAuth">Authentification SMTP</label>
+              </div>
+
+              <div class="form-check">
+                <input type="checkbox" class="form-check-input" id="startTls" formControlName="startTls">
+                <label class="form-check-label" for="startTls">Activer STARTTLS</label>
+              </div>
+
+              <div class="form-check">
+                <input type="checkbox" class="form-check-input" id="actif" formControlName="actif">
+                <label class="form-check-label" for="actif">Configuration active</label>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="d-flex gap-2">
+          <button type="submit" class="btn btn-primary" [disabled]="configurationForm.invalid || loading">
+            <span *ngIf="loading" class="spinner-border spinner-border-sm me-1"></span>
+            {{ isEditing ? 'Modifier' : 'Ajouter' }}
+          </button>
+          <button type="button" class="btn btn-secondary" (click)="resetForm()" *ngIf="isEditing">
+            Annuler
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Liste des configurations -->
+  <div class="card">
+    <div class="card-header">
+      <h5>Liste des configurations</h5>
+    </div>
+    <div class="card-body">
+      <div *ngIf="loading" class="text-center">
+        <div class="spinner-border" role="status">
+          <span class="visually-hidden">Chargement...</span>
+        </div>
+      </div>
+
+      <div *ngIf="!loading && configurations.length === 0" class="alert alert-info">
+        Aucune configuration trouvée
+      </div>
+
+      <table class="table" *ngIf="!loading && configurations.length > 0">
+        <thead>
+          <tr>
+            <th>Hôte</th>
+            <th>Email</th>
+            <th>Protocole</th>
+            <th>Statut</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let config of configurations">
+            <td>{{ config.host }}:{{ config.port }}</td>
+            <td>{{ config.fromEmail }}</td>
+            <td>{{ config.protocol }}</td>
+            <td>
+              <span class="badge" [class.bg-success]="config.actif" [class.bg-danger]="!config.actif">
+                {{ config.actif ? 'Actif' : 'Inactif' }}
+              </span>
+            </td>
+            <td>
+              <div class="btn-group btn-group-sm">
+                <button class="btn btn-info" (click)="editConfiguration(config)">✏️</button>
+                <button class="btn btn-success" (click)="enableConfiguration(config.publicId!)" 
+                        [disabled]="config.actif">✅</button>
+                <button class="btn btn-warning" (click)="disableConfiguration(config.publicId!)"
+                        [disabled]="!config.actif">❌</button>
+                <button class="btn btn-danger" (click)="deleteConfiguration(config.publicId!)">🗑️</button>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

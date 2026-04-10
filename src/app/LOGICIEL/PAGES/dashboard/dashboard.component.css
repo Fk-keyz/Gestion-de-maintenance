@@ -1,0 +1,531 @@
+/* dashboard.component.css - Version Moderne avec Animations */
+.dashboard-content {
+  padding: 1.5rem;
+  background: linear-gradient(135deg, #f5f7fa 0%, #e9ecef 100%);
+  min-height: 100vh;
+}
+
+/* Animation d'entrée pour les cartes */
+@keyframes slideUpFade {
+  from {
+    opacity: 0;
+    transform: translateY(30px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes scaleIn {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: -1000px 0;
+  }
+  100% {
+    background-position: 1000px 0;
+  }
+}
+
+/* Cartes statistiques modernes */
+.stat-card {
+  border: none !important;
+  border-radius: 20px !important;
+  background: rgba(255, 255, 255, 0.9) !important;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.05) !important;
+  transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  animation: slideUpFade 0.5s ease-out forwards;
+  position: relative;
+  overflow: hidden;
+}
+
+.stat-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+  transition: left 0.5s;
+}
+
+.stat-card:hover {
+  transform: translateY(-10px) scale(1.02);
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.12) !important;
+}
+
+.stat-card:hover::before {
+  left: 100%;
+}
+
+.stat-card .card-body {
+  padding: 1.5rem;
+  position: relative;
+  z-index: 1;
+}
+
+/* Icônes animées */
+.stat-icon {
+  width: 60px;
+  height: 60px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 18px !important;
+  transition: all 0.4s ease;
+  position: relative;
+  overflow: hidden;
+}
+
+.stat-icon::after {
+  content: '';
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  background: radial-gradient(circle, rgba(255,255,255,0.8) 0%, transparent 70%);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.stat-card:hover .stat-icon {
+  transform: rotate(5deg) scale(1.1);
+}
+
+.stat-card:hover .stat-icon::after {
+  opacity: 0.5;
+}
+
+.stat-icon i {
+  font-size: 1.8rem !important;
+  transition: transform 0.3s ease;
+}
+
+.stat-card:hover .stat-icon i {
+  transform: scale(1.1);
+}
+
+/* Valeurs statistiques */
+.stat-value {
+  font-size: 2.2rem !important;
+  font-weight: 700 !important;
+  background: linear-gradient(135deg, #2c3e50 0%, #3498db 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  line-height: 1.2;
+  animation: scaleIn 0.3s ease-out;
+}
+
+.stat-label {
+  font-size: 0.9rem !important;
+  font-weight: 500;
+  color: #6c757d !important;
+  letter-spacing: 0.3px;
+}
+
+/* Couleurs de fond avec dégradés */
+.bg-primary-light { 
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%) !important;
+  box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+}
+.bg-success-light { 
+  background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%) !important;
+  box-shadow: 0 10px 20px rgba(67, 233, 123, 0.3);
+}
+.bg-info-light { 
+  background: linear-gradient(135deg, #84fab0 0%, #8fd3f4 100%) !important;
+  box-shadow: 0 10px 20px rgba(132, 250, 176, 0.3);
+}
+.bg-warning-light { 
+  background: linear-gradient(135deg, #fa709a 0%, #fee140 100%) !important;
+  box-shadow: 0 10px 20px rgba(250, 112, 154, 0.3);
+}
+.bg-danger-light { 
+  background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%) !important;
+  box-shadow: 0 10px 20px rgba(240, 147, 251, 0.3);
+}
+
+/* En-têtes de section */
+h2.h4 {
+  font-size: 1.3rem !important;
+  font-weight: 600 !important;
+  background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  margin-bottom: 1.5rem !important;
+  position: relative;
+  display: inline-block;
+}
+
+h2.h4::after {
+  content: '';
+  position: absolute;
+  bottom: -5px;
+  left: 0;
+  width: 50px;
+  height: 3px;
+  background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+  border-radius: 3px;
+  animation: slideIn 0.5s ease-out;
+}
+
+@keyframes slideIn {
+  from {
+    width: 0;
+    opacity: 0;
+  }
+  to {
+    width: 50px;
+    opacity: 1;
+  }
+}
+
+/* Cartes de graphiques */
+.card {
+  border: none !important;
+  border-radius: 20px !important;
+  background: rgba(255, 255, 255, 0.95) !important;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.05) !important;
+  transition: all 0.3s ease;
+  animation: slideUpFade 0.6s ease-out forwards;
+  overflow: hidden;
+}
+
+.card:hover {
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1) !important;
+  transform: translateY(-5px);
+}
+
+.card-header {
+  background: transparent !important;
+  border-bottom: 2px solid rgba(102, 126, 234, 0.1) !important;
+  padding: 1.25rem 1.5rem;
+}
+
+.card-header h5 {
+  font-size: 1.1rem !important;
+  font-weight: 600 !important;
+  color: #2c3e50;
+}
+
+/* Actions rapides */
+.quick-action-item {
+  background: rgba(255, 255, 255, 0.9);
+  border: 2px solid transparent !important;
+  border-radius: 15px !important;
+  padding: 1.2rem !important;
+  transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+}
+
+.quick-action-item::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  opacity: 0;
+  transition: opacity 0.4s ease;
+  z-index: 0;
+}
+
+.quick-action-item:hover {
+  transform: translateY(-5px) scale(1.05);
+  border-color: transparent !important;
+  box-shadow: 0 15px 30px rgba(102, 126, 234, 0.3);
+}
+
+.quick-action-item:hover::before {
+  opacity: 0.1;
+}
+
+.quick-action-item i {
+  transition: all 0.4s ease;
+  position: relative;
+  z-index: 1;
+}
+
+.quick-action-item:hover i {
+  transform: scale(1.2) rotate(10deg);
+}
+
+.quick-action-item h6 {
+  position: relative;
+  z-index: 1;
+  transition: all 0.3s ease;
+}
+
+.quick-action-item:hover h6 {
+  color: #667eea;
+}
+
+/* Activités récentes */
+.list-group-item {
+  border: none !important;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.05) !important;
+  padding: 1rem 1.5rem !important;
+  transition: all 0.3s ease;
+  background: transparent;
+}
+
+.list-group-item:last-child {
+  border-bottom: none !important;
+}
+
+.list-group-item:hover {
+  background: linear-gradient(90deg, rgba(102, 126, 234, 0.05) 0%, transparent 100%);
+  transform: translateX(5px);
+}
+
+.activity-icon .avatar-sm {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px !important;
+  transition: all 0.3s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.list-group-item:hover .avatar-sm {
+  transform: scale(1.1) rotate(5deg);
+}
+
+.activity-icon i {
+  font-size: 1.2rem;
+  transition: all 0.3s ease;
+}
+
+.list-group-item:hover .activity-icon i {
+  transform: scale(1.1);
+}
+
+/* Graphiques */
+.chart-container {
+  position: relative;
+  width: 100%;
+  min-height: 250px;
+  transition: all 0.3s ease;
+}
+
+canvas {
+  max-height: 250px;
+  width: 100% !important;
+  transition: all 0.3s ease;
+}
+
+.card:hover canvas {
+  filter: brightness(1.05);
+}
+
+/* Légendes des graphiques */
+.chart-legend {
+  animation: fadeIn 1s ease-out;
+}
+
+.chart-legend .badge {
+  width: 12px;
+  height: 12px;
+  border-radius: 4px !important;
+  display: inline-block;
+  animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+  0% {
+    opacity: 0.6;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.2);
+  }
+  100% {
+    opacity: 0.6;
+    transform: scale(1);
+  }
+}
+
+/* Barres de progression */
+.progress {
+  height: 8px !important;
+  border-radius: 10px !important;
+  background: rgba(102, 126, 234, 0.1) !important;
+  overflow: hidden;
+}
+
+.progress-bar {
+  border-radius: 10px;
+  background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+  position: relative;
+  overflow: hidden;
+}
+
+.progress-bar::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.4), transparent);
+  animation: shimmer 2s infinite;
+}
+
+/* Messages de bienvenue */
+.h3 {
+  font-size: 2rem !important;
+  font-weight: 700 !important;
+  background: linear-gradient(135deg, #1e3c72 0%, #2a5298 50%, #667eea 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  animation: fadeIn 0.8s ease-out;
+}
+
+.text-muted {
+  animation: fadeIn 1s ease-out;
+  color: #6c757d !important;
+}
+
+/* Spinner de chargement */
+.spinner-border {
+  width: 3rem;
+  height: 3rem;
+  border-width: 0.25rem;
+  border-color: #667eea transparent #667eea transparent;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+  .dashboard-content {
+    padding: 1rem;
+  }
+  
+  .stat-card .card-body {
+    padding: 1rem;
+  }
+  
+  .stat-icon {
+    width: 50px;
+    height: 50px;
+  }
+  
+  .stat-icon i {
+    font-size: 1.5rem !important;
+  }
+  
+  .stat-value {
+    font-size: 1.5rem !important;
+  }
+  
+  h2.h4 {
+    font-size: 1.1rem !important;
+  }
+  
+  .card-header {
+    padding: 1rem;
+  }
+  
+  .quick-action-item {
+    padding: 0.8rem !important;
+  }
+  
+  .quick-action-item i {
+    font-size: 1.2rem !important;
+  }
+  
+  .chart-container {
+    min-height: 200px;
+  }
+}
+
+/* Animation de transition pour les éléments qui apparaissent */
+[class*="col-"] {
+  animation: slideUpFade 0.5s ease-out forwards;
+  opacity: 0;
+}
+
+/* Délais d'animation pour chaque colonne */
+.col-xl-3:nth-child(1) { animation-delay: 0.1s; }
+.col-xl-3:nth-child(2) { animation-delay: 0.2s; }
+.col-xl-3:nth-child(3) { animation-delay: 0.3s; }
+.col-xl-3:nth-child(4) { animation-delay: 0.4s; }
+.col-xl-4:nth-child(1) { animation-delay: 0.2s; }
+.col-xl-4:nth-child(2) { animation-delay: 0.3s; }
+.col-xl-4:nth-child(3) { animation-delay: 0.4s; }
+.col-xl-6:nth-child(1) { animation-delay: 0.3s; }
+.col-xl-6:nth-child(2) { animation-delay: 0.4s; }
+
+/* Effet de brillance sur les cartes */
+.card {
+  position: relative;
+  overflow: hidden;
+}
+
+.card::after {
+  content: '';
+  position: absolute;
+  top: -50%;
+  left: -50%;
+  width: 200%;
+  height: 200%;
+  background: radial-gradient(circle, rgba(255,255,255,0.3) 0%, transparent 70%);
+  opacity: 0;
+  transform: scale(0.5);
+  transition: opacity 0.5s ease, transform 0.5s ease;
+  pointer-events: none;
+}
+
+.card:hover::after {
+  opacity: 0.5;
+  transform: scale(1);
+}
+
+
+/* Pour les colonnes 2.4 (équivalent à 20% de largeur) */
+.col-xl-2-4 {
+  flex: 0 0 auto;
+  width: 20%;
+}
+
+@media (max-width: 1200px) {
+  .col-xl-2-4 {
+    width: 50%;
+  }
+}
+
+@media (max-width: 768px) {
+  .col-xl-2-4 {
+    width: 100%;
+  }
+}
+
+
+

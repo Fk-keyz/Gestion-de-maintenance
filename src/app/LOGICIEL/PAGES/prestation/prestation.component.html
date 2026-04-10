@@ -1,0 +1,1656 @@
+<div class="container-fluid py-4">
+  <!-- En-tête -->
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+      <h1 class="h5 mb-0">Gestion des Planifications</h1>
+      <p class="text-muted mb-0">
+        @if (isCE) {
+        <span>Planification de vos clients</span>
+        } @else if (isSupport) {
+        <span>Prestations de votre filiale</span>
+        } @else {Chargement des clients
+        <span>Planification et suivi des activités</span>
+        }
+      </p>
+    </div>
+
+    <!-- Dans l'en-tête, après le bouton "Nouvelle Planification" -->
+    <button class="btn btn-info me-2" (click)="openImportModal()">
+      <i class="fas fa-upload me-2"></i>Importer Excel
+    </button>
+
+    <button class="btn btn-success me-2" (click)="telechargerModele()">
+      <i class="fas fa-download me-2"></i>Modèle Excel
+    </button>
+
+    <div class="d-flex gap-2">
+      <button class="btn btn-primary" (click)="openAddModal()">
+        <i class="fas fa-plus me-2"></i>Nouvelle Planification
+      </button>
+
+      <button class="btn btn-outline-danger me-2" (click)="imprimerToutesPrestations()"
+        [disabled]="prestations.length === 0 || isLoading" title="Imprimer la liste des prestations">
+        <i class="fas fa-print me-2"></i>Imprimer la liste
+      </button>
+
+      <button class="btn btn-success" (click)="exportToExcelComplete()"
+        [disabled]="isExporting || prestations.length === 0">
+        @if (isExporting) {
+        <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+        Export en cours...
+        } @else {
+        Export Excel
+        }
+      </button>
+
+      <button type="button" class="btn btn-success dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown"
+        aria-expanded="false">
+        <span class="visually-hidden">Toggle Dropdown</span>
+      </button>
+      <ul class="dropdown-menu">
+        <li><a class="dropdown-item" href="#" (click)="exportToExcelComplete(); $event.preventDefault()">
+            <i class="fas fa-file-excel me-2 text-success"></i>Export complet (avec détails)
+          </a></li>
+        <li><a class="dropdown-item" href="#" (click)="exportToExcelSimple(); $event.preventDefault()">
+            <i class="fas fa-table me-2 text-primary"></i>Export simple (prestations seules)
+          </a></li>
+      </ul>
+      @if (!isCE && !isSupport) {
+      }
+      <button class="btn btn-outline-secondary" (click)="refreshList()" [disabled]="isLoading">
+        <i class="fas fa-sync-alt me-2"></i>Rafraîchir
+      </button>
+    </div>
+    <!-- Ajoutez un indicateur de progression -->
+    @if (isExporting) {
+    <div class="alert alert-info mt-3">
+      <i class="fas fa-spinner fa-spin me-2"></i>
+      Préparation de l'export Excel...
+      <span class="ms-2">{{ prestations.length }} prestations</span>
+    </div>
+    }
+  </div>
+
+
+  <!-- Cartes de statistiques -->
+  <div class="row mb-4">
+    <div class="col-md-4">
+      <div class="card text-white" style="background-color: #2196F3;">
+
+        <div class="card-body">
+          <div class="d-flex justify-content-between align-items-center">
+            <div>
+              <h6 class="card-title mb-0">En cours</h6>
+              <h2 class="mb-0">{{ getActiveCount() }}</h2>
+            </div>
+            <i class="fas fa-spinner fa-2x"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="card bg-success text-white">
+        <div class="card-body">
+          <div class="d-flex justify-content-between align-items-center">
+            <div>
+              <h6 class="card-title mb-0">Réalisées</h6>
+              <h2 class="mb-0">{{ getRealiseCount() }}</h2>
+            </div>
+            <i class="fas fa-check-circle fa-2x"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="card bg-warning text-white">
+        <div class="card-body">
+          <div class="d-flex justify-content-between align-items-center">
+            <div>
+              <h6 class="card-title mb-0">Non réalisées</h6>
+              <h2 class="mb-0">{{ getNonRealiseCount() }}</h2>
+            </div>
+            <i class="fas fa-times-circle fa-2x"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Panneau de recherche -->
+  <div class="card mb-4">
+    <div class="card-body">
+      <div class="row g-3">
+        <div class="col-md-8">
+          <div class="input-group">
+            <span class="input-group-text"><i class="fas fa-search"></i></span>
+            <input type="text" class="form-control" placeholder="Rechercher une Planification..."
+              [(ngModel)]="searchTerm" (input)="onSearchInput()">
+            <button class="btn btn-outline-secondary" type="button" (click)="clearSearch()" [disabled]="!searchTerm">
+              <i class="fas fa-times"></i>
+            </button>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="d-flex gap-2">
+            <select class="form-select" [(ngModel)]="pageSize" (change)="onPageSizeChange()">
+              <option *ngFor="let size of pageSizeOptions" [value]="size">{{ size }} éléments</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tableau des prestations -->
+  <div class="card">
+    <div class="card-body p-0">
+      <div class="table-responsive">
+        <table class="table table-hover mb-0">
+          <thead class="table-light">
+            <tr>
+              <th>Description</th>
+              <th>Client</th>
+              <th>Agence</th>
+              <th>Solution</th>
+              <th>Version</th>
+              <th>Type</th>
+              <th>Date Début</th>
+              <th>Date Fin</th>
+              <th>Statut</th>
+              <th>Priorité</th> <!-- NOUVEAU -->
+              <th>Planificateurs</th> <!-- NOUVEAU -->
+              <th>Durée</th>
+              <th class="text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @if (isLoading) {
+            <tr>
+              <td colspan="10" class="text-center py-5">
+                <div class="spinner-border text-primary" role="status">
+                  <span class="visually-hidden">Chargement...</span>
+                </div>
+              </td>
+            </tr>
+            } @else if (prestations.length === 0) {
+            <tr>
+              <td colspan="10" class="text-center py-5 text-muted">
+                <i class="fas fa-inbox fa-3x mb-3"></i>
+                <p class="mb-0">Aucune prestation trouvée</p>
+              </td>
+            </tr>
+            } @else {
+            @for (prestation of prestations; track prestation.publicId) {
+            <tr (click)="selectPrestation(prestation)" style="cursor: pointer;">
+              <td>
+                <div class="fw-semibold">{{ prestation.libelle }}</div>
+              </td>
+              <td>
+                {{ prestation.clientNom || '-' }}
+              </td>
+              <td>{{ getAgenceDisplayName(prestation.agence) }}</td>
+              <td>{{ getSolutionDisplayName(prestation.solution) }}</td>
+              <td>{{ prestation.versionSolution || '-' }}</td>
+
+              <td>{{ getTypePrestationDisplayName(prestation.typePrestation) }}</td>
+              <td>{{ formatDateShort(prestation.dateDebut) }}</td>
+              <td>{{ formatDateShort(prestation.dateFin) }}</td>
+              <td>
+                <span [class]="getStatusClass(prestation.statut)">
+                  {{ getStatusLabel(prestation.statut) }}
+                </span>
+              <td>
+                <span [class]="getPrioriteClass(prestation.priorite)">
+                  {{ getPrioriteLabel(prestation.priorite) }}
+                </span>
+              </td>
+
+              <td>{{ prestation.planificateurs || '-' }}</td>
+              <td>
+                <span [class]="'badge ' + getDaysCountClass(prestation.dateDebut, prestation.dateFin)">
+                  {{ prestation.nombreJour || calculateDaysBetween(prestation.dateDebut, prestation.dateFin) }} jours
+                </span>
+              </td>
+              <!-- Dans le tableau des prestations -->
+              <td class="text-end">
+                <div class="action-buttons">
+
+
+                  @if (canEditPrestation(prestation)) {
+                  <button class="btn btn-sm btn-outline-primary me-1" (click)="openEditModal(prestation, $event)"
+                    title="Modifier cette prestation">
+                    <i class="fas fa-edit"></i>
+                  </button>
+                  } @else if (!isCE) {
+                  <button class="btn btn-sm btn-outline-secondary me-1" disabled title="Non modifiable (validée)">
+                    <i class="fas fa-edit"></i>
+                  </button>
+                  }
+
+                  <!-- Bouton Valider - Visible seulement pour ADMIN, DGAP, DSL -->
+                  @if (prestation.statut === 'EN_ATTENTE' && canEditPrestation(prestation) && canValidatePrestations ) {
+                  <button class="btn btn-sm btn-outline-success me-1"
+                    (click)="validatePrestation(prestation.publicId!, prestation.libelle, $event)"
+                    title="Valider cette prestation" [disabled]="isLoading">
+                    <i class="fa-solid fa-award"></i>
+                  </button>
+                  }
+
+                  <!-- Bouton Démarrer - Version avec conditions explicites -->
+
+                  @if(isPrestationValidated(prestation) && isCE)
+                  {
+
+                  <button class="btn btn-sm btn-outline-success me-1"
+                    (click)="demarrerPrestation(prestation.publicId!, prestation.libelle, $event)"
+                    title="Démarrer cette prestation" [disabled]="isLoading || isDemarrageEnCours">
+                    <i class="fas fa-play"></i>
+                  </button>
+                  }
+
+                  @if(isPrestationValidated(prestation) && isSupport)
+                  {
+
+                  <button class="btn btn-sm btn-outline-success me-1"
+                    (click)="demarrerPrestation(prestation.publicId!, prestation.libelle, $event)"
+                    title="Démarrer cette prestation" [disabled]="isLoading || isDemarrageEnCours">
+                    <i class="fas fa-play"></i>
+                  </button>
+                  }
+
+                  @if(isPrestationValidated(prestation) && isAdmin)
+                  {
+
+                  <button class="btn btn-sm btn-outline-success me-1"
+                    (click)="demarrerPrestation(prestation.publicId!, prestation.libelle, $event)"
+                    title="Démarrer cette prestation" [disabled]="isLoading || isDemarrageEnCours">
+                    <i class="fas fa-play"></i>
+                  </button>
+                  }
+
+                  @if(isPrestationValidated(prestation) && isDGAP)
+                  {
+
+                  <button class="btn btn-sm btn-outline-success me-1"
+                    (click)="demarrerPrestation(prestation.publicId!, prestation.libelle, $event)"
+                    title="Démarrer cette prestation" [disabled]="isLoading || isDemarrageEnCours">
+                    <i class="fas fa-play"></i>
+                  </button>
+                  }
+
+                  @if(isPrestationValidated(prestation) && isDSL)
+                  {
+
+                  <button class="btn btn-sm btn-outline-success me-1"
+                    (click)="demarrerPrestation(prestation.publicId!, prestation.libelle, $event)"
+                    title="Démarrer cette prestation" [disabled]="isLoading || isDemarrageEnCours">
+                    <i class="fas fa-play"></i>
+                  </button>
+                  }
+
+                  <!-- BOUTON ANNULER - Pour DGAP et DSL uniquement (prestations en cours) -->
+                  @if (canAnnulerPrestation && canCancelPrestation(prestation)) {
+                  <button class="btn btn-sm btn-outline-danger me-1"
+                    (click)="annulerPrestation(prestation.publicId!, prestation.libelle, $event)"
+                    title="Annuler définitivement cette prestation" [disabled]="isLoading || isAnnulationEnCours">
+                    <i class="fas fa-ban"></i>
+                  </button>
+                  }
+
+
+
+                  <!-- Bouton Clôturer - Visible seulement pour CE après validation -->
+                  @if(isPrestationValidated(prestation) && isCE)
+                  { <button class="btn btn-sm btn-outline-success me-1"
+                    (click)="cloturerPrestation(prestation.publicId!, prestation.libelle, $event)" title="Terminer"
+                    [disabled]="isLoading"> <i class="fas fa-check"></i> </button> }
+
+
+                  <!-- Bouton Clôturer - Visible seulement pour Support après validation -->
+                  @if(isPrestationValidated(prestation) && isSupport)
+                  { <button class="btn btn-sm btn-outline-success me-1"
+                    (click)="cloturerPrestation(prestation.publicId!, prestation.libelle, $event)" title="Terminer"
+                    [disabled]="isLoading"> <i class="fas fa-check"></i> </button> }
+
+                  @if(isPrestationValidated(prestation) && isAdmin)
+                  { <button class="btn btn-sm btn-outline-success me-1"
+                    (click)="cloturerPrestation(prestation.publicId!, prestation.libelle, $event)" title="Terminer"
+                    [disabled]="isLoading"> <i class="fas fa-check"></i> </button> }
+                  @if(isPrestationValidated(prestation) && isDSL)
+                  { <button class="btn btn-sm btn-outline-success me-1"
+                    (click)="cloturerPrestation(prestation.publicId!, prestation.libelle, $event)" title="Terminer"
+                    [disabled]="isLoading"> <i class="fas fa-check"></i> </button> }
+
+                  @if(isPrestationValidated(prestation) && isDGAP)
+                  { <button class="btn btn-sm btn-outline-success me-1"
+                    (click)="cloturerPrestation(prestation.publicId!, prestation.libelle, $event)" title="Terminer"
+                    [disabled]="isLoading"> <i class="fas fa-check"></i> </button> }
+
+                  @if (canCloturerPrestation(prestation)) {
+                  <button class="btn btn-sm btn-outline-success me-1"
+                    (click)="cloturerPrestation(prestation.publicId!, prestation.libelle, $event)" title="Terminer"
+                    [disabled]="isLoading">
+                    <i class="fas fa-check"></i>
+                  </button>
+                  }
+ <!--
+                  <button class="btn btn-sm btn-outline-info me-1"
+                    (click)="debugButtonConditions(prestation); $event.stopPropagation()" title="Debug">
+                    <i class="fas fa-bug"></i>
+                  </button>
+-->
+
+                  <button class="btn btn-sm btn-outline-secondary me-1" (click)="imprimerPrestation(prestation, $event)"
+                    title="Imprimer cette prestation" [disabled]="isLoading">
+                    <i class="fas fa-print"></i>
+                  </button>
+
+
+
+                  @if (canProlongerPrestations && prestation.dateFin) {
+                  <button class="btn btn-sm btn-outline-warning me-1" (click)="openProlongerModal(prestation, $event)"
+                    title="Prolonger la date de fin" [disabled]="isLoading">
+                    <i class="fas fa-calendar-plus"></i>
+                  </button>
+                  }
+
+                  <!-- Bouton Non Réalisé - Visible seulement pour CE après validation 
+                  @if (canMarkNonRealisePrestation(prestation)) {
+                  <button class="btn btn-sm btn-outline-warning me-1"
+                    (click)="marquerNonRealise(prestation.publicId!, prestation.libelle, $event)"
+                    title="Marquer non réalisé" [disabled]="isLoading">
+                    <i class="fas fa-times"></i>
+                  </button>
+                  }
+                  -->
+
+                  <!-- Bouton Supprimer - Visible seulement pour les non-CE si non validée -->
+                  @if (canDeletePrestation(prestation) && !isCE) {
+                  <button class="btn btn-sm btn-outline-danger"
+                    (click)="deletePrestation(prestation.publicId!, prestation.libelle, $event)" title="Supprimer"
+                    [disabled]="isLoading">
+                    <i class="fas fa-trash"></i>
+                  </button>
+                  } @else if (isCE) {
+                  <!-- Pour les CE: montrer le bouton grisé si validée, ou pas de bouton du tout si non validée -->
+                  @if (isPrestationValidated(prestation)) {
+                  <button class="btn btn-sm btn-outline-secondary"
+                    (click)="deletePrestation(prestation.publicId!, prestation.libelle, $event)" title="Supprimer">
+                    <i class="fas fa-trash"></i>
+                  </button>
+                  }
+                  }
+
+
+                  @if (canDeletePrestation(prestation) && isCE) {
+                  <button class="btn btn-sm btn-outline-danger"
+                    (click)="deletePrestation(prestation.publicId!, prestation.libelle, $event)" title="Supprimer"
+                    [disabled]="isLoading">
+                    <i class="fas fa-trash"></i>
+                  </button>
+                  } @else if (isCE) {
+                  <!-- Pour les CE: montrer le bouton grisé si validée, ou pas de bouton du tout si non validée -->
+                  @if (isPrestationValidated(prestation)) {
+
+                  }
+                  }
+                </div>
+              </td>
+            </tr>
+            }
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Pagination -->
+    @if (totalPages > 1) {
+    <div class="card-footer">
+      <div class="d-flex justify-content-between align-items-center">
+        <div class="text-muted">
+          Affichage de {{ startIndex }} à {{ endIndex }} sur {{ totalElements }} Planifications
+        </div>
+        <nav>
+          <ul class="pagination mb-0">
+            <!-- Bouton précédent -->
+            <li class="page-item" [class.disabled]="currentPage === 0">
+              <button class="page-link" (click)="previousPage()" [disabled]="currentPage === 0">
+                <i class="fas fa-chevron-left"></i>
+              </button>
+            </li>
+
+            <!-- Première page -->
+            @if (showLeftEllipsis) {
+            <li class="page-item" [class.active]="currentPage === firstPage">
+              <button class="page-link" (click)="goToPage(firstPage)">
+                {{ firstPage + 1 }}
+              </button>
+            </li>
+            }
+
+            <!-- Ellipsis gauche -->
+            @if (showLeftEllipsis) {
+            <li class="page-item disabled">
+              <span class="page-link">...</span>
+            </li>
+            }
+
+            <!-- Pages visibles -->
+            @for (page of visiblePages; track page) {
+            <li class="page-item" [class.active]="currentPage === page">
+              <button class="page-link" (click)="goToPage(page)">
+                {{ page + 1 }}
+              </button>
+            </li>
+            }
+
+            <!-- Ellipsis droite -->
+            @if (showRightEllipsis) {
+            <li class="page-item disabled">
+              <span class="page-link">...</span>
+            </li>
+            }
+
+            <!-- Dernière page -->
+            @if (showRightEllipsis) {
+            <li class="page-item" [class.active]="currentPage === lastPage">
+              <button class="page-link" (click)="goToPage(lastPage)">
+                {{ lastPage + 1 }}
+              </button>
+            </li>
+            }
+
+            <!-- Bouton suivant -->
+            <li class="page-item" [class.disabled]="currentPage === totalPages - 1">
+              <button class="page-link" (click)="nextPage()" [disabled]="currentPage === totalPages - 1">
+                <i class="fas fa-chevron-right"></i>
+              </button>
+            </li>
+          </ul>
+        </nav>
+      </div>
+    </div>
+    }
+  </div>
+
+  <!-- Messages -->
+  @if (errorMessage) {
+  <div class="alert alert-danger alert-dismissible fade show mt-3" role="alert">
+    <i class="fas fa-exclamation-circle me-2"></i>
+    {{ errorMessage }}
+    <button type="button" class="btn-close" (click)="errorMessage = ''"></button>
+  </div>
+  }
+
+  @if (successMessage) {
+  <div class="alert alert-success alert-dismissible fade show mt-3" role="alert">
+    <i class="fas fa-check-circle me-2"></i>
+    {{ successMessage }}
+    <button type="button" class="btn-close" (click)="successMessage = ''"></button>
+  </div>
+  }
+</div>
+
+<!-- Panneau de détails -->
+@if (showDetailPanel && selectedPrestation) {
+<div class="detail-panel-overlay" (click)="onBackdropClick($event)">
+  <div class="detail-panel" (click)="$event.stopPropagation()">
+
+    <div class="detail-panel-header">
+      <h5 class="mb-0">{{ selectedPrestation.libelle }}</h5>
+      <div class="d-flex align-items-center">
+        <!-- Nouveau bouton d'impression de l'onglet -->
+        <button class="btn btn-sm btn-outline-secondary me-2" (click)="imprimerOngletActuel()"
+          title="Imprimer cet onglet">
+          <i class="fas fa-print me-1"></i>
+          Imprimer l'onglet
+        </button>
+        <button class="btn-close" (click)="closeDetailPanel()"></button>
+      </div>
+    </div>
+    <div class="detail-panel-body">
+      <!-- Onglets -->
+      <ul class="nav nav-tabs mb-3">
+        <li class="nav-item">
+          <button class="nav-link" [class.active]="activeTab === 'observations'" (click)="setActiveTab('observations')">
+            <i class="fas fa-sticky-note me-2"></i>
+            Observations
+            @if (observationsCount > 0) {
+            <span class="badge bg-primary ms-1">{{ observationsCount }}</span>
+            }
+          </button>
+        </li>
+        <li class="nav-item">
+          <button class="nav-link" [class.active]="activeTab === 'rapports'" (click)="setActiveTab('rapports')">
+            <i class="fas fa-file-alt me-2"></i>
+            Rapports
+            @if (rapportsCount > 0) {
+            <span class="badge bg-primary ms-1">{{ rapportsCount }}</span>
+            }
+          </button>
+        </li>
+      </ul>
+
+      <!-- Contenu des onglets -->
+      <div class="tab-content">
+        <!-- Onglet Observations -->
+        @if (activeTab === 'observations') {
+        <div class="tab-pane fade show active">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h6 class="mb-0">Observations</h6>
+            <button class="btn btn-sm btn-primary" (click)="openObservationModal()">
+              <i class="fas fa-plus me-1"></i>Ajouter
+            </button>
+          </div>
+
+          @if (isLoadingObservations) {
+          <div class="text-center py-4">
+            <div class="spinner-border spinner-border-sm" role="status">
+              <span class="visually-hidden">Chargement...</span>
+            </div>
+          </div>
+          } @else if (observations.length === 0) {
+          <div class="text-center py-4 text-muted">
+            <i class="fas fa-sticky-note fa-2x mb-3"></i>
+            <p class="mb-0">Aucune observation</p>
+          </div>
+          } @else {
+          <div class="list-group">
+            @for (observation of observations; track observation.publicId) {
+            <div class="list-group-item list-group-item-action">
+              <div class="d-flex w-100 justify-content-between">
+                <h6 class="mb-1">{{ observation.libelle }}</h6>
+                <small>{{ formatDateShort(observation.date) }}</small>
+              </div>
+              @if (observation.description) {
+              <p class="mb-1 text-muted">{{ observation.description }}</p>
+              }
+              <div class="mt-2">
+                <button class="btn btn-sm btn-outline-primary me-1" (click)="viewObservation(observation, $event)">
+                  <i class="fas fa-eye"></i>
+                </button>
+                <button class="btn btn-sm btn-outline-warning me-1" (click)="editObservation(observation, $event)">
+                  <i class="fas fa-edit"></i>
+                </button>
+                <button class="btn btn-sm btn-outline-danger"
+                  (click)="deleteObservation(observation.publicId!, observation.libelle, $event)">
+                  <i class="fas fa-trash"></i>
+                </button>
+              </div>
+            </div>
+            }
+          </div>
+          }
+        </div>
+        }
+
+        <!-- Onglet Rapports -->
+        @if (activeTab === 'rapports') {
+        <div class="tab-pane fade show active">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h6 class="mb-0">Rapports</h6>
+            <button class="btn btn-sm btn-primary" (click)="openRapportModal()">
+              <i class="fas fa-plus me-1"></i>Ajouter
+            </button>
+          </div>
+
+          @if (isLoadingRapports) {
+          <div class="text-center py-4">
+            <div class="spinner-border spinner-border-sm" role="status">
+              <span class="visually-hidden">Chargement...</span>
+              <i class="fas fa-sync-alt"></i>
+
+            </div>
+          </div>
+          } @else if (rapports.length === 0) {
+          <div class="text-center py-4 text-muted">
+            <i class="fas fa-file-alt fa-2x mb-3"></i>
+            <p class="mb-0">Aucun rapport</p>
+          </div>
+          } @else {
+          <div class="list-group">
+            @for (rapport of rapports; track rapport.publicId) {
+            <div class="list-group-item list-group-item-action">
+              <div class="d-flex w-100 justify-content-between align-items-start">
+                <div>
+                  <h6 class="mb-1">{{ rapport.titre }}</h6>
+                  <div class="mb-1">
+                    <span class="badge bg-info me-2">
+                      {{ getTypeRapportDisplayName(rapport.typeRapport) }}
+                    </span>
+                    <small class="text-muted">
+                      {{ getFileExtension(rapport.fichier) }} • {{ formatFileSize(100000) }}
+                    </small>
+                  </div>
+                  <small class="text-muted">
+                    <i class="fas fa-calendar me-1"></i>{{ rapport.date }}
+                  </small>
+                </div>
+                <div class="btn-group">
+                  <button class="btn btn-sm btn-outline-primary" (click)="downloadRapport(rapport, $event)"
+                    title="Télécharger">
+                    <i class="fas fa-download"></i>
+                  </button>
+                  <button class="btn btn-sm btn-outline-info" (click)="viewRapport(rapport, $event)" title="Voir">
+                    <i class="fas fa-eye"></i>
+                  </button>
+                  <button class="btn btn-sm btn-outline-warning" (click)="editRapport(rapport, $event)"
+                    title="Modifier">
+                    <i class="fas fa-edit"></i>
+                  </button>
+                  <button class="btn btn-sm btn-outline-danger" (click)="deleteRapport(rapport, $event)"
+                    title="Supprimer">
+                    <i class="fas fa-trash"></i>
+                  </button>
+
+                </div>
+              </div>
+            </div>
+            }
+          </div>
+          }
+        </div>
+        }
+
+        <!-- Onglet Remarques -->
+        @if (activeTab === 'remarques') {
+        <div class="tab-pane fade show active">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h6 class="mb-0">Remarques</h6>
+            <button class="btn btn-sm btn-primary" (click)="openRemarqueModal()">
+              <i class="fas fa-plus me-1"></i>Ajouter
+            </button>
+          </div>
+
+          @if (isLoadingRemarques) {
+          <div class="text-center py-4">
+            <div class="spinner-border spinner-border-sm" role="status">
+              <span class="visually-hidden">Chargement...</span>
+            </div>
+          </div>
+          } @else if (remarques.length === 0) {
+          <div class="text-center py-4 text-muted">
+            <i class="fas fa-comment fa-2x mb-3"></i>
+            <p class="mb-0">Aucune remarque</p>
+          </div>
+          } @else {
+          <div class="list-group">
+            @for (remarque of remarques; track remarque.publicId) {
+            <div class="list-group-item list-group-item-action">
+              <div class="d-flex w-100 justify-content-between">
+                <h6 class="mb-1">{{ remarque.libelle }}</h6>
+                <small>{{ formatDateShort(remarque.date) }}</small>
+              </div>
+              @if (remarque.commentaire) {
+              <p class="mb-1 text-muted">{{ remarque.commentaire }}</p>
+              }
+              <div class="mt-2">
+                <button class="btn btn-sm btn-outline-primary me-1" (click)="viewRemarque(remarque, $event)">
+                  <i class="fas fa-eye"></i>
+                </button>
+                <button class="btn btn-sm btn-outline-warning me-1" (click)="editRemarque(remarque, $event)">
+                  <i class="fas fa-edit"></i>
+                </button>
+                <button class="btn btn-sm btn-outline-danger"
+                  (click)="deleteRemarque(remarque.publicId!, remarque.libelle, $event)">
+                  <i class="fas fa-trash"></i>
+                </button>
+              </div>
+            </div>
+            }
+          </div>
+          }
+        </div>
+        }
+      </div>
+    </div>
+  </div>
+</div>
+}
+
+<!-- Modal d'ajout de prestation -->
+@if (showAddModal) {
+<div class="modal fade show d-block" tabindex="-1" (click)="onModalClick($event)">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Créer une nouvelle prestation</h5>
+        <button type="button" class="btn-close" (click)="closeAddModal()"></button>
+      </div>
+      <div class="modal-body">
+        <!-- Formulaire principal - ICI LES NOUVEAUX CHAMPS (EN DEHORS DU PANIER) -->
+        <form [formGroup]="prestationForm">
+          <div class="row g-3">
+            <!-- Champ Description -->
+            <div class="col-md-12">
+              <label for="libelle" class="form-label">Description *</label>
+              <input type="text" class="form-control" id="libelle" formControlName="libelle"
+                [class.is-invalid]="f['libelle'].invalid && (f['libelle'].dirty || f['libelle'].touched)">
+              @if (f['libelle'].invalid && (f['libelle'].dirty || f['libelle'].touched)) {
+              <div class="invalid-feedback">
+                @if (f['libelle'].errors?.['required']) {
+                <div>Le libellé est requis</div>
+                }
+                @if (f['libelle'].errors?.['maxlength']) {
+                <div>Maximum 300 caractères</div>
+                }
+              </div>
+              }
+            </div>
+
+            <!-- Type d'activité -->
+            <div class="col-md-6">
+              <label for="typePrestationId" class="form-label">Type d'activité *</label>
+              <select class="form-select" id="typePrestationId" formControlName="typePrestationId"
+                [class.is-invalid]="f['typePrestationId'].invalid && (f['typePrestationId'].dirty || f['typePrestationId'].touched)">
+                <option value="">Sélectionnez un type</option>
+                @for (type of typePrestations; track type.publicId) {
+                <option [value]="type.publicId">{{ type.libelle }}</option>
+                }
+              </select>
+              @if (f['typePrestationId'].invalid && (f['typePrestationId'].dirty || f['typePrestationId'].touched)) {
+              <div class="invalid-feedback">
+                Le type d'activité est requis
+              </div>
+              }
+            </div>
+
+            <!-- NOUVEAUX CHAMPS - AU NIVEAU PRINCIPAL -->
+            <div class="col-md-6">
+              <label for="versionSolution" class="form-label">Version Solution</label>
+              <input type="text" class="form-control" id="versionSolution" formControlName="versionSolution"
+                placeholder="Ex: v1.0.0">
+            </div>
+            <!-- Priorité -->
+            <div class="col-md-6">
+              <label for="priorite" class="form-label">Priorité *</label>
+              <select class="form-select" id="priorite" formControlName="priorite">
+                <option value="NON_URGENT">Normale</option>
+                <option value="URGENT">Urgente</option>
+              </select>
+            </div>
+            <!-- Planificateurs -->
+            <div class="col-md-6">
+              <label for="planificateurs" class="form-label">Planificateurs</label>
+              <input type="text" class="form-control" id="planificateurs" formControlName="planificateurs"
+                placeholder="Noms séparés par des virgules">
+              <small class="text-muted">Ex: Jean, Marie, Pierre</small>
+            </div>
+            <!-- Client - Select -->
+            <!-- Dans le modal d'ajout de prestation -->
+            <div class="col-md-6">
+              <label for="clientNom" class="form-label">
+                <i class="fas fa-building me-1"></i>
+                Client
+              </label>
+
+              @if (isLoadingClients) {
+              <div class="d-flex align-items-center">
+                <div class="spinner-border spinner-border-sm text-primary me-2" role="status">
+                  <span class="visually-hidden">Chargement...</span>
+                </div>
+                <span class="text-muted">Chargement des clients...</span>
+              </div>
+              } @else {
+              <!-- Select personnalisé -->
+              <div class="custom-select-container" [class.open]="isClientSelectOpen">
+
+                <!-- Bouton pour ouvrir/fermer -->
+                <div class="custom-select-trigger" (click)="openClientSelect()">
+                  <span class="selected-value">
+                    {{ getSelectedClientDisplay() || 'Sélectionnez un client' }}
+                  </span>
+                  <i class="fas" [class.fa-chevron-up]="isClientSelectOpen"
+                    [class.fa-chevron-down]="!isClientSelectOpen"></i>
+                </div>
+
+                <!-- Dropdown -->
+                @if (isClientSelectOpen) {
+                <div class="custom-select-dropdown" (click)="$event.stopPropagation()">
+
+                  <!-- Champ de recherche -->
+                  <div class="search-wrapper">
+                    <div class="input-group input-group-sm">
+                      <span class="input-group-text bg-white">
+                        <i class="fas fa-search text-muted"></i>
+                      </span>
+                      <input type="text" class="form-control"
+                        placeholder="Rechercher un client (nom, email, téléphone)..." [(ngModel)]="clientSearchTerm"
+                        (input)="filterClientsForSelect()" [ngModelOptions]="{standalone: true}" autofocus>
+                      @if (clientSearchTerm) {
+                      <button class="btn btn-outline-secondary" type="button" (click)="clearClientSearch()">
+                        <i class="fas fa-times"></i>
+                      </button>
+                      }
+                    </div>
+                  </div>
+
+                  <!-- Résultat de recherche -->
+                  @if (clientSearchTerm) {
+                  <div class="search-result-info">
+                    <i class="fas fa-filter me-1"></i>
+                    {{ filteredAllClients.length }} résultat(s) pour "{{ clientSearchTerm }}"
+                  </div>
+                  }
+
+                  <!-- Liste des options -->
+                  <div class="options-list">
+                    @if (paginatedClients.length === 0) {
+                    <div class="no-results">
+                      <i class="fas fa-search fa-2x mb-2"></i>
+                      <p>Aucun client trouvé</p>
+                    </div>
+                    } @else {
+                    @for (client of paginatedClients; track client.publicId || client.id) {
+                    <div class="option-item" (click)="selectClient(client)">
+                      <div class="d-flex flex-column">
+                        <span class="fw-semibold">{{ formatClientDisplay(client) }}</span>
+                        <span class="small text-muted">{{ client.email || '' }}</span>
+                      </div>
+                    </div>
+                    }
+                    }
+                  </div>
+
+                  <!-- Pagination -->
+                  @if (clientsTotalPages > 1) {
+                  <div class="pagination-wrapper">
+                    <button type="button" class="btn-page" (click)="previousClientsPage()"
+                      [disabled]="clientsPage === 0">
+                      <i class="fas fa-chevron-left"></i>
+                    </button>
+                    <span class="page-info">
+                      {{ clientsPage + 1 }} / {{ clientsTotalPages }}
+                    </span>
+                    <button type="button" class="btn-page" (click)="nextClientsPage()"
+                      [disabled]="clientsPage >= clientsTotalPages - 1">
+                      <i class="fas fa-chevron-right"></i>
+                    </button>
+                  </div>
+                  }
+
+                  <!-- Total -->
+                  <div class="total-info">
+                    <i class="fas fa-users me-1"></i>
+                    {{ filteredAllClients.length }} / {{ allClientsBackup.length }} client(s)
+                  </div>
+                </div>
+                }
+              </div>
+
+              <!-- Champ caché pour le formulaire -->
+              <input type="hidden" formControlName="clientNom">
+              }
+
+              @if (!isLoadingClients && allClientsBackup.length === 0) {
+              <div class="text-warning small mt-1">
+                <i class="fas fa-exclamation-triangle me-1"></i>
+                Aucun client trouvé
+              </div>
+              }
+            </div>
+          </div>
+        </form>
+
+        <!-- Section Panier - SANS LES NOUVEAUX CHAMPS -->
+        <div class="mt-4">
+          <h6 class="mb-3 d-flex justify-content-between align-items-center">
+            <span>Ajouter au panier</span>
+            @if (selectedClientId) {
+            <button class="btn btn-sm btn-outline-secondary" type="button" (click)="resetFilters()">
+              <i class="fas fa-times me-1"></i>Effacer le filtre client
+            </button>
+            }
+          </h6>
+
+          <div class="row g-3 mb-3">
+            <!-- Sélection du client -->
+            <div class="col-md-4">
+              <label class="form-label fw-semibold">
+                <i class="fas fa-building me-1"></i>Client *
+              </label>
+              <select class="form-select" [(ngModel)]="selectedClientId" (change)="onClientChangeV2()">
+                <option value="">Tous les clients</option>
+                @for (client of clients; track client.publicId || client.id) {
+                <option [value]="client.publicId || client.id">
+                  {{ client.nom || client.libelle || client.raisonSociale || 'Client sans nom' }}
+                </option>
+                }
+              </select>
+            </div>
+
+            <!-- Agence filtrée par client -->
+            <div class="col-md-4">
+              <label class="form-label fw-semibold">
+                <i class="fas fa-location-dot me-1"></i>Agence *
+              </label>
+              <select class="form-select" [(ngModel)]="formPanierItem.agenceId"
+                [disabled]="selectedClientId !== '' && filteredAgences.length === 0">
+                <option value="">Sélectionnez une agence</option>
+                @for (agence of filteredAgences; track agence.publicId) {
+                <option [value]="agence.publicId">
+
+                  <!-- Affichage du type d'agence (siège ou agence) -->
+                  @if (agence.estSiege) {
+                  <span class="badge bg-primary ms-2">(SG)</span>
+                  } @else {
+                  <span class="badge bg-secondary ms-2">(AG)</span>
+                  }
+                  {{ agence.nom || agence.libelle }}
+                  @if (!selectedClientId) {
+                  <span class="text-muted small"> ({{ getClientNameFromAgence(agence) }})</span>
+                  }
+                </option>
+                }
+              </select>
+            </div>
+
+            <!-- Solution -->
+            <div class="col-md-4">
+              <label class="form-label fw-semibold">
+                <i class="fas fa-cogs me-1"></i>Solution *
+              </label>
+              <select class="form-select" [(ngModel)]="formPanierItem.solutionId"
+                [disabled]="selectedClientId !== '' && filteredSolutions.length === 0">
+                <option value="">Sélectionnez une solution</option>
+                @for (solution of filteredSolutions; track solution.publicId) {
+                <option [value]="solution.publicId">
+                  {{ solution.nom || solution.libelle }}
+                </option>
+                }
+              </select>
+            </div>
+
+            <!-- Dates uniquement -->
+            <div class="col-md-3">
+              <label class="form-label fw-semibold">
+                <i class="fas fa-calendar me-1"></i>Date Début *
+              </label>
+              <input type="date" class="form-control" [(ngModel)]="formPanierItem.dateDebut">
+            </div>
+
+            <div class="col-md-3">
+              <label class="form-label fw-semibold">
+                <i class="fas fa-calendar-check me-1"></i>Date Fin
+              </label>
+              <input type="date" class="form-control" [(ngModel)]="formPanierItem.dateFin">
+            </div>
+          </div>
+
+          <button class="btn btn-outline-primary w-100" (click)="ajouterAuPanier()"
+            [disabled]="!formPanierItem.agenceId || !formPanierItem.solutionId || !formPanierItem.dateDebut">
+            <i class="fas fa-plus me-2"></i>Ajouter au panier
+          </button>
+        </div>
+
+        <!-- Affichage du panier - SANS les nouveaux champs -->
+        @if (panier.length > 0) {
+        <div class="mt-4">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h6 class="mb-0">Panier ({{ panier.length }} élément(s))</h6>
+            <button type="button" class="btn btn-sm btn-outline-danger" (click)="viderPanier()">
+              <i class="fas fa-trash me-1"></i>Vider le panier
+            </button>
+          </div>
+          <div class="list-group">
+            @for (item of panier; track $index; let i = $index) {
+            <div class="list-group-item">
+              <div class="d-flex justify-content-between align-items-center">
+                <div>
+                  <div class="fw-semibold">{{ item.agence.nom }}</div>
+                  <div class="text-muted small">
+                    Solution: {{ item.solution.nom }} •
+                    Début: {{ formatDateShort(item.dateDebut) }}
+                    @if (item.dateFin) { • Fin: {{ formatDateShort(item.dateFin) }} }
+                  </div>
+                </div>
+                <button type="button" class="btn btn-sm btn-outline-danger" (click)="retirerDuPanier(i)">
+                  <i class="fas fa-times"></i>
+                </button>
+              </div>
+            </div>
+            }
+          </div>
+        </div>
+        }
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="closeAddModal()">Annuler</button>
+        <button type="button" class="btn btn-primary" (click)="enregistrerPrestationsAvecVerification()"
+          [disabled]="prestationForm.invalid || panier.length === 0 || isCreating">
+          @if (isCreating) {
+          <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+          Création en cours...
+          } @else {
+          Créer {{ panier.length }} prestation(s)
+          }
+        </button>
+      </div>
+
+    </div>
+  </div>
+</div>
+<div class="modal-backdrop fade show"></div>
+}
+
+
+
+<!-- Modal de prolongation de prestation -->
+@if (showProlongerModal && selectedPrestationForProlongation) {
+<div class="modal fade show d-block" tabindex="-1" (click)="onModalClick($event)">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">
+          <i class="fas fa-calendar-plus text-warning me-2"></i>
+          Prolonger la prestation
+        </h5>
+        <button type="button" class="btn-close" (click)="closeProlongerModal()"></button>
+      </div>
+      <div class="modal-body">
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Prestation</label>
+          <p class="form-control-plaintext">{{ selectedPrestationForProlongation.libelle }}</p>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Date de fin actuelle</label>
+          <p class="form-control-plaintext">
+            {{ formatDateShort(selectedPrestationForProlongation.dateFin) || 'Non définie' }}
+          </p>
+        </div>
+
+        <div class="mb-3">
+          <label for="newDateFin" class="form-label fw-semibold">
+            Nouvelle date de fin <span class="text-danger">*</span>
+          </label>
+          <input type="date" class="form-control" id="newDateFin" [(ngModel)]="newDateFin"
+            [min]="minDateForProlongation" [class.is-invalid]="!newDateFin && showValidation">
+          <small class="text-muted">
+            La nouvelle date doit être postérieure à la date de fin actuelle
+          </small>
+          @if (!newDateFin && showValidation) {
+          <div class="invalid-feedback d-block">
+            Veuillez sélectionner une nouvelle date de fin
+          </div>
+          }
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="closeProlongerModal()">
+          Annuler
+        </button>
+        <button type="button" class="btn btn-warning" (click)="saveProlongation()"
+          [disabled]="isProlonging || !newDateFin">
+          @if (isProlonging) {
+          <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+          Prolongation...
+          } @else {
+          <i class="fas fa-calendar-plus me-2"></i>Prolonger
+          }
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="modal-backdrop fade show"></div>
+}
+
+
+
+
+
+<!-- Modal d'import Excel -->
+@if (showImportModal) {
+<div class="modal fade show d-block" tabindex="-1" (click)="onModalClick($event)">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">
+          <i class="fas fa-file-excel me-2 text-success"></i>
+          Importer une planification
+        </h5>
+        <button type="button" class="btn-close" (click)="closeImportModal()"></button>
+      </div>
+
+      <div class="modal-body">
+        @if (importSuccess) {
+        <div class="alert alert-success">
+          <i class="fas fa-check-circle me-2"></i>
+          Import réussi !
+          @if (importSummary) {
+          <div class="mt-2 small">
+            <div>{{ importSummary.total }} éléments importés</div>
+            @if (importSummary.created > 0) {
+            <div>✓ {{ importSummary.created }} créés</div>
+            }
+            @if (importSummary.updated > 0) {
+            <div>✎ {{ importSummary.updated }} mis à jour</div>
+            }
+          </div>
+          }
+        </div>
+        } @else {
+        <div class="mb-4">
+          <p class="text-muted mb-3">
+            Sélectionnez un fichier Excel contenant les planifications à importer.
+            Le fichier doit respecter le format du modèle.
+          </p>
+
+          <div class="alert alert-info">
+            <i class="fas fa-info-circle me-2"></i>
+            Téléchargez d'abord le modèle Excel pour connaître le format attendu.
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <label for="importFile" class="form-label">Fichier Excel *</label>
+          <input type="file" class="form-control" id="importFile" #importFileInput (change)="onFileSelected($event)"
+            accept=".xlsx,.xls,.csv" [disabled]="isImporting">
+          <div class="form-text">
+            Formats acceptés : .xlsx, .xls, .csv (max 10MB)
+          </div>
+        </div>
+
+        @if (importFile) {
+        <div class="alert alert-success">
+          <i class="fas fa-check me-2"></i>
+          Fichier sélectionné : <strong>{{ importFile.name }}</strong>
+          ({{ (importFile.size / 1024).toFixed(2) }} KB)
+        </div>
+        }
+
+        @if (importErrors.length > 0) {
+        <div class="alert alert-danger mt-3">
+          <h6 class="alert-heading">
+            <i class="fas fa-succes me-2"></i>
+            Erreurs lors de l'import
+          </h6>
+          @for (error of importErrors; track $index) {
+          <div class="mt-2">
+            <p class="mb-1">{{ error.message }}</p>
+            @if (error.details?.length > 0) {
+            <ul class="mb-0 small">
+              @for (detail of error.details; track $index) {
+              <li>{{ detail }}</li>
+              }
+            </ul>
+            }
+          </div>
+          }
+        </div>
+        }
+        }
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="closeImportModal()" [disabled]="isImporting">
+          {{ importSuccess ? 'Fermer' : 'Annuler' }}
+        </button>
+
+        @if (!importSuccess) {
+        <button type="button" class="btn btn-primary" (click)="importerFichier()"
+          [disabled]="!importFile || isImporting">
+          @if (isImporting) {
+          <span class="spinner-border spinner-border-sm me-2" role="status"></span>
+          Import en cours...
+          } @else {
+          Importer
+          }
+        </button>
+        }
+      </div>
+    </div>
+  </div>
+</div>
+<div class="modal-backdrop fade show"></div>
+}
+
+<!-- Modal d'édition de prestation -->
+@if (showEditModal && selectedPrestationForEdit) {
+<div class="modal fade show d-block" tabindex="-1" (click)="onModalClick($event)">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">
+          <i class="fas fa-edit me-2"></i>
+          Modifier la prestation
+        </h5>
+        <button type="button" class="btn-close" (click)="closeEditModal()"></button>
+      </div>
+      <div class="modal-body">
+        <form [formGroup]="editPrestationForm">
+          <div class="row g-3">
+            <div class="col-md-12">
+              <label for="editLibelle" class="form-label">Description *</label>
+              <input type="text" class="form-control" id="editLibelle" formControlName="libelle"
+                [class.is-invalid]="ef['libelle'].invalid && (ef['libelle'].dirty || ef['libelle'].touched)">
+              @if (ef['libelle'].invalid && (ef['libelle'].dirty || ef['libelle'].touched)) {
+              <div class="invalid-feedback">
+                @if (ef['libelle'].errors?.['required']) {
+                <div>Le libellé est requis</div>
+                }
+                @if (ef['libelle'].errors?.['maxlength']) {
+                <div>Maximum 300 caractères</div>
+                }
+              </div>
+              }
+            </div>
+
+
+            <!-- Dans le modal d'édition, après le champ "Solution" -->
+            <div class="col-md-6">
+              <label for="editVersionSolution" class="form-label">Version Solution</label>
+              <input type="text" class="form-control" id="editVersionSolution" formControlName="versionSolution"
+                placeholder="Ex: v1.0.0">
+            </div>
+
+            <!-- Dans le modal d'édition -->
+            <div class="col-md-6">
+              <label for="editPriorite" class="form-label">Priorité *</label>
+              <select class="form-select" id="editPriorite" formControlName="priorite"
+                [class.is-invalid]="ef['priorite'].invalid && (ef['priorite'].dirty || ef['priorite'].touched)">
+                <option value="NON_URGENT">NON_URGENT</option>
+                <option value="URGENT">URGENT</option>
+              </select>
+              @if (ef['priorite'].invalid && (ef['priorite'].dirty || ef['priorite'].touched)) {
+              <div class="invalid-feedback">
+                La priorité est requise
+              </div>
+              }
+            </div>
+
+            <div class="col-md-6">
+              <label for="editPlanificateurs" class="form-label">Planificateurs</label>
+              <input type="text" class="form-control" id="editPlanificateurs" formControlName="planificateurs"
+                placeholder="Noms séparés par des virgules">
+              <small class="form-text text-muted">Séparez les noms par des virgules</small>
+            </div>
+
+
+
+            <div class="col-md-6">
+              <label for="editDateDebut" class="form-label">Date Début *</label>
+              <input type="date" class="form-control" id="editDateDebut" formControlName="dateDebut"
+                [class.is-invalid]="ef['dateDebut'].invalid && (ef['dateDebut'].dirty || ef['dateDebut'].touched)">
+              @if (ef['dateDebut'].invalid && (ef['dateDebut'].dirty || ef['dateDebut'].touched)) {
+              <div class="invalid-feedback">
+                La date de début est requise
+              </div>
+              }
+            </div>
+
+            <div class="col-md-6">
+              <label for="editDateFin" class="form-label">Date Fin</label>
+              <input type="date" class="form-control" id="editDateFin" formControlName="dateFin">
+            </div>
+
+
+
+            <div class="col-md-6">
+              <label for="editAgenceId" class="form-label">Agence *</label>
+              <select class="form-select" id="editAgenceId" formControlName="agenceId"
+                [class.is-invalid]="ef['agenceId'].invalid && (ef['agenceId'].dirty || ef['agenceId'].touched)">
+                <option value="">Sélectionnez une agence</option>
+                @for (agence of agences; track agence.publicId) {
+                <option [value]="agence.publicId">{{ agence.nom || agence.libelle }}</option>
+                }
+              </select>
+              @if (ef['agenceId'].invalid && (ef['agenceId'].dirty || ef['agenceId'].touched)) {
+              <div class="invalid-feedback">
+                L'agence est requise
+              </div>
+              }
+            </div>
+
+            <div class="col-md-6">
+              <label for="editSolutionId" class="form-label">Solution *</label>
+              <select class="form-select" id="editSolutionId" formControlName="solutionId"
+                [class.is-invalid]="ef['solutionId'].invalid && (ef['solutionId'].dirty || ef['solutionId'].touched)">
+                <option value="">Sélectionnez une solution</option>
+                @for (solution of solutions; track solution.publicId) {
+                <option [value]="solution.publicId">{{ solution.nom || solution.libelle }}</option>
+                }
+              </select>
+              @if (ef['solutionId'].invalid && (ef['solutionId'].dirty || ef['solutionId'].touched)) {
+              <div class="invalid-feedback">
+                La solution est requise
+              </div>
+              }
+            </div>
+
+
+
+            <div class="col-md-6">
+              <label for="editTypePrestationId" class="form-label">Type d'activité *</label>
+              <select class="form-select" id="editTypePrestationId" formControlName="typePrestationId"
+                [class.is-invalid]="ef['typePrestationId'].invalid && (ef['typePrestationId'].dirty || ef['typePrestationId'].touched)">
+                <option value="">Sélectionnez un type</option>
+                @for (type of typePrestations; track type.publicId) {
+                <option [value]="type.publicId">{{ type.libelle }}</option>
+                }
+              </select>
+              @if (ef['typePrestationId'].invalid && (ef['typePrestationId'].dirty || ef['typePrestationId'].touched)) {
+              <div class="invalid-feedback">
+                Le type d'activité est requis
+              </div>
+              }
+            </div>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="closeEditModal()">Annuler</button>
+        <button type="button" class="btn btn-primary" (click)="saveEditedPrestation()"
+          [disabled]="editPrestationForm.invalid || isLoading">
+          @if (isLoading) {
+          <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+          Mise à jour...
+          } @else {
+          Enregistrer les modifications
+          }
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="modal-backdrop fade show"></div>
+}
+
+<!-- Modal d'observation -->
+@if (showObservationModal) {
+<div class="modal fade show d-block" tabindex="-1" (click)="onModalClick($event)">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">
+          @if (isViewingObservation) {
+          <span>Observation</span>
+          } @else if (isEditingObservation) {
+          <span>Modifier l'observation</span>
+          } @else {
+          <span>Nouvelle observation</span>
+          }
+        </h5>
+        <button type="button" class="btn-close" (click)="closeObservationModal()"></button>
+      </div>
+      <div class="modal-body">
+        @if (isViewingObservation && selectedObservation) {
+        <div>
+          <h6>{{ selectedObservation.libelle }}</h6>
+          <p class="text-muted">{{ formatDate(selectedObservation.date) }}</p>
+          @if (selectedObservation.description) {
+          <div class="mt-3">
+            <p class="mb-0">{{ selectedObservation.description }}</p>
+          </div>
+          }
+        </div>
+        } @else {
+        <form [formGroup]="observationForm">
+          <div class="mb-3">
+            <label for="observationLibelle" class="form-label">Libellé *</label>
+            <input type="text" class="form-control" id="observationLibelle" formControlName="libelle"
+              [class.is-invalid]="of['libelle'].invalid && (of['libelle'].dirty || of['libelle'].touched)">
+            @if (of['libelle'].invalid && (of['libelle'].dirty || of['libelle'].touched)) {
+            <div class="invalid-feedback">
+              @if (of['libelle'].errors?.['required']) {
+              <div>Le libellé est requis</div>
+              }
+              @if (of['libelle'].errors?.['maxlength']) {
+              <div>Maximum 500 caractères</div>
+              }
+            </div>
+            }
+          </div>
+
+        </form>
+        }
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="closeObservationModal()">
+          @if (isViewingObservation) {
+          Fermer
+          } @else {
+          Annuler
+          }
+        </button>
+        @if (!isViewingObservation) {
+        <button type="button" class="btn btn-primary" (click)="saveObservation()"
+          [disabled]="observationForm.invalid || isCreatingObservation">
+          @if (isCreatingObservation) {
+          <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+          Enregistrement...
+          } @else if (isEditingObservation) {
+          Modifier
+          } @else {
+          Enregistrer
+          }
+        </button>
+        }
+      </div>
+    </div>
+  </div>
+</div>
+<div class="modal-backdrop fade show"></div>
+}
+
+<!-- Modal de rapport -->
+@if (showRapportModal) {
+<div class="modal fade show d-block" tabindex="-1" (click)="onModalClick($event)"
+  style="background-color: rgba(0,0,0,0.5);">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">
+          @if (isViewingRapport) {
+          <span><i class="fas fa-file-alt me-2"></i>Détail du rapport</span>
+          } @else if (isEditingRapport) {
+          <span><i class="fas fa-edit me-2"></i>Modifier le rapport</span>
+          } @else {
+          <span><i class="fas fa-plus me-2"></i>Ajouter un rapport</span>
+          }
+        </h5>
+        <button type="button" class="btn-close" (click)="closeRapportModal()"></button>
+      </div>
+
+      <div class="modal-body">
+        @if (isViewingRapport && selectedRapport) {
+        <!-- Vue détaillée du rapport -->
+        <div>
+          <div class="mb-3">
+            <label class="fw-bold">Titre</label>
+            <p>{{ selectedRapport.titre }}</p>
+          </div>
+          <div class="mb-3">
+            <label class="fw-bold">Type</label>
+            <p><span class="badge bg-info">{{ getTypeRapportDisplayName(selectedRapport.typeRapport) }}</span></p>
+          </div>
+          <div class="mb-3">
+            <label class="fw-bold">Date</label>
+            <p><i class="fas fa-calendar me-1"></i>{{ selectedRapport.date }}</p>
+          </div>
+          @if (selectedRapport.fichier) {
+          <div class="mb-3">
+            <label class="fw-bold">Fichier</label>
+            <div class="d-flex align-items-center">
+              <i class="fas fa-file me-2"></i>
+              <span>{{ selectedRapport.fichier }}</span>
+              <span class="badge bg-secondary ms-2">{{ getFileExtension(selectedRapport.fichier) }}</span>
+              <button class="btn btn-sm btn-outline-primary ms-3" (click)="downloadRapport(selectedRapport, $event)">
+                <i class="fas fa-download me-1"></i>Télécharger
+              </button>
+            </div>
+          </div>
+          }
+        </div>
+        } @else {
+        <!-- Formulaire d'ajout/modification -->
+        <form [formGroup]="rapportForm">
+          <div class="mb-3">
+            <label for="typeRapportId" class="form-label">Type de rapport <span class="text-danger">*</span></label>
+            <select class="form-select" id="typeRapportId" formControlName="typeRapportId"
+              [class.is-invalid]="rf['typeRapportId'].invalid && (rf['typeRapportId'].dirty || rf['typeRapportId'].touched)">
+              <option value="">Sélectionnez un type</option>
+              @for (type of typesRapport; track type.publicId) {
+              <option [value]="type.publicId">{{ type.libelle || type.nom }}</option>
+              }
+            </select>
+            @if (rf['typeRapportId'].invalid && (rf['typeRapportId'].dirty || rf['typeRapportId'].touched)) {
+            <div class="invalid-feedback">
+              Le type de rapport est requis
+            </div>
+            }
+          </div>
+
+          <div class="mb-3">
+            <label for="rapportFile" class="form-label">Fichier <span class="text-danger">*</span></label>
+            <input type="file" class="form-control" id="rapportFile" #rapportFileInput
+              (change)="onRapportFileSelected($event)" accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png">
+            <div class="form-text">
+              <i class="fas fa-info-circle me-1"></i>
+              Formats acceptés: PDF, Word, Excel, images (max 10MB)
+            </div>
+            @if (rapportFile) {
+            <div class="mt-2 p-2 bg-light rounded">
+              <div class="d-flex align-items-center">
+                <i class="fas fa-file text-primary me-2"></i>
+                <span><strong>{{ rapportFile.name }}</strong></span>
+                <span class="badge bg-secondary ms-2">{{ getFileExtension(rapportFile.name) }}</span>
+                <span class="ms-2 text-muted small">({{ (rapportFile.size / 1024).toFixed(2) }} KB)</span>
+                <button type="button" class="btn btn-sm btn-link text-danger ms-auto" (click)="clearRapportFile()">
+                  <i class="fas fa-times"></i> Effacer
+                </button>
+              </div>
+            </div>
+            }
+          </div>
+        </form>
+        }
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="closeRapportModal()">
+          <i class="fas fa-times me-1"></i>
+          @if (isViewingRapport) {
+          Fermer
+          } @else {
+          Annuler
+          }
+        </button>
+        <button type="button" class="btn btn-info me-2" (click)="testRapportCreation()"
+          [disabled]="!rapportForm.value.typeRapportId">
+          <i class="fas fa-vial me-1"></i>Test
+        </button>
+        @if (!isViewingRapport) {
+        <button type="button" class="btn btn-primary" (click)="saveRapport()"
+          [disabled]="rapportForm.invalid || !rapportFile || isCreatingRapport">
+          @if (isCreatingRapport) {
+          <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+          Enregistrement...
+          } @else {
+          @if (isEditingRapport) {
+          Modifier
+          } @else {
+          Enregistrer
+          }
+          }
+        </button>
+        }
+      </div>
+    </div>
+  </div>
+</div>
+<div class="modal-backdrop fade show"></div>
+}
+
+<!-- Modal de remarque -->
+@if (showRemarqueModal) {
+<div class="modal fade show d-block" tabindex="-1" (click)="onModalClick($event)">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">
+          @if (isViewingRemarque) {
+          <span>Remarque</span>
+          } @else if (isEditingRemarque) {
+          <span>Modifier la remarque</span>
+          } @else {
+          <span>Nouvelle remarque</span>
+          }
+        </h5>
+        <button type="button" class="btn-close" (click)="closeRemarqueModal()"></button>
+      </div>
+      <div class="modal-body">
+        @if (isViewingRemarque && selectedRemarque) {
+        <div>
+          <h6>{{ selectedRemarque.libelle }}</h6>
+          <p class="text-muted">{{ formatDate(selectedRemarque.date) }}</p>
+          @if (selectedRemarque.commentaire) {
+          <div class="mt-3">
+            <p class="mb-0">{{ selectedRemarque.commentaire }}</p>
+          </div>
+          }
+        </div>
+        } @else {
+        <form [formGroup]="remarqueForm">
+          <div class="mb-3">
+            <label for="remarqueLibelle" class="form-label">Libellé *</label>
+            <input type="text" class="form-control" id="remarqueLibelle" formControlName="libelle"
+              [class.is-invalid]="rmf['libelle'].invalid && (rmf['libelle'].dirty || rmf['libelle'].touched)">
+            @if (rmf['libelle'].invalid && (rmf['libelle'].dirty || rmf['libelle'].touched)) {
+            <div class="invalid-feedback">
+              @if (rmf['libelle'].errors?.['required']) {
+              <div>Le libellé est requis</div>
+              }
+              @if (rmf['libelle'].errors?.['maxlength']) {
+              <div>Maximum 200 caractères</div>
+              }
+            </div>
+            }
+          </div>
+          <div class="mb-3">
+            <label for="remarqueDate" class="form-label">Date *</label>
+            <input type="date" class="form-control" id="remarqueDate" formControlName="date"
+              [class.is-invalid]="rmf['date'].invalid && (rmf['date'].dirty || rmf['date'].touched)">
+            @if (rmf['date'].invalid && (rmf['date'].dirty || rmf['date'].touched)) {
+            <div class="invalid-feedback">
+              La date est requise
+            </div>
+            }
+          </div>
+          <div class="mb-3">
+            <label for="remarqueCommentaire" class="form-label">Commentaire</label>
+            <textarea class="form-control" id="remarqueCommentaire" formControlName="commentaire" rows="3"></textarea>
+          </div>
+        </form>
+        }
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="closeRemarqueModal()">
+          @if (isViewingRemarque) {
+          Fermer
+          } @else {
+          Annuler
+          }
+        </button>
+        @if (!isViewingRemarque) {
+        <button type="button" class="btn btn-primary" (click)="saveRemarque()"
+          [disabled]="remarqueForm.invalid || isCreatingRemarque">
+          @if (isCreatingRemarque) {
+          <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+          Enregistrement...
+          } @else if (isEditingRemarque) {
+          Modifier
+          } @else {
+          Enregistrer
+          }
+        </button>
+        }
+      </div>
+    </div>
+  </div>
+</div>
+<div class="modal-backdrop fade show"></div>
+}
